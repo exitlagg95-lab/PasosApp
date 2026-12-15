@@ -40,8 +40,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+        override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Thread.setDefaultUncaughtExceptionHandler(CrashHandler(applicationContext))
         setContentView(R.layout.activity_main)
 
         prefs = getSharedPreferences("pasos_prefs", Context.MODE_PRIVATE)
@@ -71,6 +72,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         iniciarServicio()
+        mostrarUltimoCrashSiExiste()
     }
 
     private fun iniciarServicio() {
@@ -81,7 +83,19 @@ class MainActivity : AppCompatActivity() {
             startService(intent)
         }
     }
-
+    private fun mostrarUltimoCrashSiExiste() {
+        val crash = prefs.getString("ultimo_crash", null)
+        if (crash != null) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Último error detectado")
+                .setMessage(crash)
+                .setPositiveButton("Entendido") { _, _ ->
+                    prefs.edit().remove("ultimo_crash").apply()
+                }
+                .setNegativeButton("Cerrar sin borrar", null)
+                .show()
+        }
+    }
     override fun onResume() {
         super.onResume()
         registerReceiver(receiver, IntentFilter(StepForegroundService.ACTION_UPDATE))
