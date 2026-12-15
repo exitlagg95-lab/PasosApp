@@ -7,7 +7,10 @@ import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
 
-class BarChartView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+class BarChartView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : View(context, attrs) {
 
     private var valores: List<Float> = emptyList()
     private var etiquetas: List<String> = emptyList()
