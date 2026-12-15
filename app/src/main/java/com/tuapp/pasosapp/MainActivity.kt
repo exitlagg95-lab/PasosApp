@@ -11,6 +11,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -58,10 +59,11 @@ class MainActivity : AppCompatActivity() {
         etAltura.setText(prefs.getFloat("altura_m", 1.70f).toString())
         etPeso.setText(prefs.getFloat("peso_kg", 70f).toString())
 
-        findViewById<Button>(R.id.btnGuardar).setOnClickListener {
+                findViewById<Button>(R.id.btnGuardar).setOnClickListener {
             val altura = etAltura.text.toString().toFloatOrNull() ?: 1.70f
             val peso = etPeso.text.toString().toFloatOrNull() ?: 70f
             prefs.edit().putFloat("altura_m", altura).putFloat("peso_kg", peso).apply()
+            Toast.makeText(this, "Datos guardados", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<Button>(R.id.btnEstadisticas).setOnClickListener {
