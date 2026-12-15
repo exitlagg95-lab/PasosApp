@@ -25,6 +25,9 @@
         
             android:name=".EstadisticasActivity"
             android:exported="false" />
+                <activity
+            android:name=".EstadisticasActivity"
+            android:exported="false" />
         <service
             android:name=".StepForegroundService"
             android:enabled="true"
