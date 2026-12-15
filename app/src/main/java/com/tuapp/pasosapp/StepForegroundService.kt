@@ -32,7 +32,6 @@ class StepForegroundService : Service() {
     private var fechaActual = ""
     private var horaInicioActividad = 0L
 
-    // --- Detección de caminata ---
     private var isWalking = false
     private var lastStepTimestamp = 0L
     private var walkStartTime = 0L
@@ -51,12 +50,14 @@ class StepForegroundService : Service() {
         const val CHANNEL_ID = "pasos_channel"
         const val NOTIF_ID = 1
         const val ACTION_UPDATE = "com.tuapp.pasosapp.UPDATE"
-        const val WALK_TIMEOUT_MS = 3 * 60 * 1000L // 3 min sin pasos = termina la caminata
+        const val WALK_TIMEOUT_MS = 3 * 60 * 1000L
         const val CHECK_INTERVAL_MS = 30 * 1000L
+        var isRunning: Boolean = false
     }
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         prefs = getSharedPreferences("pasos_prefs", Context.MODE_PRIVATE)
         dbHelper = DBHelper(this)
         fechaActual = hoyString()
@@ -210,6 +211,7 @@ class StepForegroundService : Service() {
         SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
     override fun onDestroy() {
+        isRunning = false
         sensorManager.unregisterListener(stepDetector)
         handler.removeCallbacks(checkWalkRunnable)
         wakeLock?.let { if (it.isHeld) it.release() }
