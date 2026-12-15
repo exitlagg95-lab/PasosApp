@@ -11,7 +11,9 @@ import android.content.SharedPreferences
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import java.text.SimpleDateFormat
@@ -30,10 +32,27 @@ class StepForegroundService : Service() {
     private var fechaActual = ""
     private var horaInicioActividad = 0L
 
+    // --- Detección de caminata ---
+    private var isWalking = false
+    private var lastStepTimestamp = 0L
+    private var walkStartTime = 0L
+    private var walkStartPasos = 0
+    private var walkStartDistanciaKm = 0.0
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val checkWalkRunnable = object : Runnable {
+        override fun run() {
+            verificarFinDeCaminata()
+            handler.postDelayed(this, CHECK_INTERVAL_MS)
+        }
+    }
+
     companion object {
         const val CHANNEL_ID = "pasos_channel"
         const val NOTIF_ID = 1
         const val ACTION_UPDATE = "com.tuapp.pasosapp.UPDATE"
+        const val WALK_TIMEOUT_MS = 3 * 60 * 1000L // 3 min sin pasos = termina la caminata
+        const val CHECK_INTERVAL_MS = 30 * 1000L
     }
 
     override fun onCreate() {
@@ -50,6 +69,7 @@ class StepForegroundService : Service() {
         adquirirWakeLock()
         crearCanalNotificacion()
         startForeground(NOTIF_ID, construirNotificacion())
+        handler.postDelayed(checkWalkRunnable, CHECK_INTERVAL_MS)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -62,17 +82,42 @@ class StepForegroundService : Service() {
 
     private fun onPasoDetectado() {
         verificarCambioDeDia()
+        val ahora = System.currentTimeMillis()
+
+        if (!isWalking) {
+            isWalking = true
+            walkStartTime = ahora
+            walkStartPasos = pasosHoy
+            walkStartDistanciaKm = distanciaActualKm()
+        }
+        lastStepTimestamp = ahora
+
         pasosHoy++
         prefs.edit().putInt("pasos_$fechaActual", pasosHoy).apply()
         guardarEnDB()
         actualizarNotificacion()
+        enviarBroadcast()
+    }
 
-        sendBroadcast(
-            Intent(ACTION_UPDATE).apply {
-                putExtra("pasos", pasosHoy)
-                setPackage(packageName)
-            }
-        )
+    private fun verificarFinDeCaminata() {
+        if (!isWalking) return
+        val ahora = System.currentTimeMillis()
+        if (ahora - lastStepTimestamp > WALK_TIMEOUT_MS) {
+            val pasosCaminata = pasosHoy - walkStartPasos
+            val distanciaCaminataKm = distanciaActualKm() - walkStartDistanciaKm
+            val duracionSeg = (lastStepTimestamp - walkStartTime) / 1000
+            val velProm = if (duracionSeg > 0) distanciaCaminataKm / (duracionSeg / 3600.0) else 0.0
+
+            val sdfHora = SimpleDateFormat("HH:mm", Locale.getDefault())
+            dbHelper.registrarCaminata(
+                fechaActual,
+                sdfHora.format(Date(walkStartTime)),
+                sdfHora.format(Date(lastStepTimestamp)),
+                pasosCaminata, distanciaCaminataKm, duracionSeg, velProm
+            )
+            isWalking = false
+            enviarBroadcast()
+        }
     }
 
     private fun verificarCambioDeDia() {
@@ -85,15 +130,40 @@ class StepForegroundService : Service() {
         }
     }
 
-    private fun guardarEnDB() {
+    private fun distanciaActualKm(): Double {
         val alturaM = prefs.getFloat("altura_m", 1.70f)
-        val pesoKg = prefs.getFloat("peso_kg", 70f)
         val zancadaM = alturaM * 0.414
-        val distKm = (pasosHoy * zancadaM) / 1000.0
+        return (pasosHoy * zancadaM) / 1000.0
+    }
+
+    private fun guardarEnDB() {
+        val pesoKg = prefs.getFloat("peso_kg", 70f)
+        val distKm = distanciaActualKm()
         val calorias = pasosHoy * 0.04 * (pesoKg / 70.0)
         val tiempoSeg = (System.currentTimeMillis() - horaInicioActividad) / 1000
 
         dbHelper.guardarOActualizarDia(fechaActual, pasosHoy, distKm, calorias, tiempoSeg)
+    }
+
+    private fun enviarBroadcast() {
+        val ahora = System.currentTimeMillis()
+        val duracionCaminataSeg = if (isWalking) (ahora - walkStartTime) / 1000 else 0L
+        val distanciaCaminataKm = if (isWalking) distanciaActualKm() - walkStartDistanciaKm else 0.0
+        val velActualKmh = if (isWalking && duracionCaminataSeg > 0)
+            distanciaCaminataKm / (duracionCaminataSeg / 3600.0) else 0.0
+        val ritmoMinPorKm = if (velActualKmh > 0) 60.0 / velActualKmh else 0.0
+
+        sendBroadcast(
+            Intent(ACTION_UPDATE).apply {
+                putExtra("pasos", pasosHoy)
+                putExtra("distanciaKm", distanciaActualKm())
+                putExtra("estaCaminando", isWalking)
+                putExtra("duracionCaminataSeg", duracionCaminataSeg)
+                putExtra("velocidadKmh", velActualKmh)
+                putExtra("ritmoMinPorKm", ritmoMinPorKm)
+                setPackage(packageName)
+            }
+        )
     }
 
     private fun adquirirWakeLock() {
@@ -120,9 +190,10 @@ class StepForegroundService : Service() {
             this, 0, intent,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
         )
+        val texto = if (isWalking) "Caminando — $pasosHoy pasos hoy" else "Pasos hoy: $pasosHoy"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Contando tus pasos")
-            .setContentText("Pasos hoy: $pasosHoy")
+            .setContentText(texto)
             .setSmallIcon(android.R.drawable.ic_menu_directions)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
@@ -140,6 +211,7 @@ class StepForegroundService : Service() {
 
     override fun onDestroy() {
         sensorManager.unregisterListener(stepDetector)
+        handler.removeCallbacks(checkWalkRunnable)
         wakeLock?.let { if (it.isHeld) it.release() }
         guardarEnDB()
         super.onDestroy()
