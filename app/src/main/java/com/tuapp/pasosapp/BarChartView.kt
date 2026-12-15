@@ -35,11 +35,21 @@ class BarChartView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        try {
+            dibujarGrafico(canvas)
+        } catch (e: Exception) {
+            // Si algo falla al dibujar, no tiramos la app, solo no se ve el gráfico
+        }
+    }
+
+    private fun dibujarGrafico(canvas: Canvas) {
         if (valores.isEmpty()) return
 
         val maxValor = valores.maxOrNull()?.takeIf { it > 0 } ?: 1f
         val ancho = width.toFloat()
         val alto = height.toFloat()
+        if (ancho <= 0f || alto <= 0f) return
+
         val margenInferior = 60f
         val margenSuperior = 30f
         val alturaDisponible = alto - margenInferior - margenSuperior
