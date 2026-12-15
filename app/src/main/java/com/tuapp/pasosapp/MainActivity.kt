@@ -9,9 +9,11 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -26,6 +28,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvEstadoCaminata: TextView
     private lateinit var tvCronometro: TextView
     private lateinit var tvVelocidadRitmo: TextView
+    private lateinit var tvObjetivo: TextView
+    private lateinit var progressObjetivo: ProgressBar
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -40,12 +44,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-        override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Thread.setDefaultUncaughtExceptionHandler(CrashHandler(applicationContext))
-        setContentView(R.layout.activity_main)
 
         prefs = getSharedPreferences("pasos_prefs", Context.MODE_PRIVATE)
+        AppCompatDelegate.setDefaultNightMode(
+            if (prefs.getBoolean("tema_oscuro", false)) AppCompatDelegate.MODE_NIGHT_YES
+            else AppCompatDelegate.MODE_NIGHT_NO
+        )
+
+        setContentView(R.layout.activity_main)
+
         dbHelper = DBHelper(this)
 
         tvPasosHoy = findViewById(R.id.tvPasosHoy)
@@ -54,13 +64,15 @@ class MainActivity : AppCompatActivity() {
         tvEstadoCaminata = findViewById(R.id.tvEstadoCaminata)
         tvCronometro = findViewById(R.id.tvCronometro)
         tvVelocidadRitmo = findViewById(R.id.tvVelocidadRitmo)
+        tvObjetivo = findViewById(R.id.tvObjetivo)
+        progressObjetivo = findViewById(R.id.progressObjetivo)
 
         val etAltura = findViewById<EditText>(R.id.etAltura)
         val etPeso = findViewById<EditText>(R.id.etPeso)
         etAltura.setText(prefs.getFloat("altura_m", 1.70f).toString())
         etPeso.setText(prefs.getFloat("peso_kg", 70f).toString())
 
-                findViewById<Button>(R.id.btnGuardar).setOnClickListener {
+        findViewById<Button>(R.id.btnGuardar).setOnClickListener {
             val altura = etAltura.text.toString().toFloatOrNull() ?: 1.70f
             val peso = etPeso.text.toString().toFloatOrNull() ?: 70f
             prefs.edit().putFloat("altura_m", altura).putFloat("peso_kg", peso).apply()
@@ -71,18 +83,14 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, EstadisticasActivity::class.java))
         }
 
+        findViewById<Button>(R.id.btnConfiguracion).setOnClickListener {
+            startActivity(Intent(this, ConfiguracionActivity::class.java))
+        }
+
         iniciarServicio()
         mostrarUltimoCrashSiExiste()
     }
 
-    private fun iniciarServicio() {
-        val intent = Intent(this, StepForegroundService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent)
-        } else {
-            startService(intent)
-        }
-    }
     private fun mostrarUltimoCrashSiExiste() {
         val crash = prefs.getString("ultimo_crash", null)
         if (crash != null) {
@@ -96,6 +104,16 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
     }
+
+    private fun iniciarServicio() {
+        val intent = Intent(this, StepForegroundService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         registerReceiver(receiver, IntentFilter(StepForegroundService.ACTION_UPDATE))
@@ -119,10 +137,28 @@ class MainActivity : AppCompatActivity() {
     ) {
         val peso = prefs.getFloat("peso_kg", 70f)
         val calorias = pasos * 0.04 * (peso / 70.0)
+        val usarMillas = prefs.getBoolean("usar_millas", false)
 
         tvPasosHoy.text = pasos.toString()
-        tvDistancia.text = "Distancia: %.2f km".format(distanciaKm)
+
+        if (usarMillas) {
+            val millas = distanciaKm * 0.621371
+            tvDistancia.text = "Distancia: %.2f mi".format(millas)
+        } else {
+            tvDistancia.text = "Distancia: %.2f km".format(distanciaKm)
+        }
+
         tvCalorias.text = "Calorías: %.0f kcal".format(calorias)
+
+        val objetivo = prefs.getInt("objetivo_diario", 7000)
+        val progreso = if (objetivo > 0) ((pasos.toFloat() / objetivo) * 100).toInt().coerceAtMost(100) else 0
+        progressObjetivo.max = 100
+        progressObjetivo.progress = progreso
+        tvObjetivo.text = if (pasos >= objetivo) {
+            "🎉 ¡Objetivo cumplido! ($pasos / $objetivo)"
+        } else {
+            "Objetivo: $pasos / $objetivo pasos ($progreso%)"
+        }
 
         if (estaCaminando) {
             tvEstadoCaminata.text = "🚶 Caminando"
