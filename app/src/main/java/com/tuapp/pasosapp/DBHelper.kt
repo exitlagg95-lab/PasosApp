@@ -65,7 +65,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 2
         fecha: String, horaInicio: String, horaFin: String,
         pasos: Int, distKm: Double, duracionSeg: Long, velPromKmh: Double
     ) {
-        if (pasos < 5) return // evita guardar "caminatas" de ruido de un par de pasos
+        if (pasos < 5) return
         val db = writableDatabase
         val values = ContentValues().apply {
             put("fecha", fecha)
@@ -165,5 +165,25 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 2
         }
         cursor.close()
         return ResumenDia("total", pasos, dist, cal, tiempo)
+    }
+
+    fun obtenerTodoElHistorialComoTexto(): String {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT fecha, pasos, distancia_km, calorias, tiempo_activo_seg FROM historial ORDER BY fecha",
+            null
+        )
+        val sb = StringBuilder()
+        while (cursor.moveToNext()) {
+            sb.append("${cursor.getString(0)},${cursor.getInt(1)},${cursor.getDouble(2)},${cursor.getDouble(3)},${cursor.getLong(4)}\n")
+        }
+        cursor.close()
+        return sb.toString()
+    }
+
+    fun borrarTodoElHistorial() {
+        val db = writableDatabase
+        db.execSQL("DELETE FROM historial")
+        db.execSQL("DELETE FROM caminatas")
     }
 }
