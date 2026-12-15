@@ -1,8 +1,11 @@
 package com.tuapp.pasosapp
 
+import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -16,17 +19,28 @@ class EstadisticasActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_estadisticas)
-        dbHelper = DBHelper(this)
+        try {
+            setContentView(R.layout.activity_estadisticas)
+            dbHelper = DBHelper(this)
 
-        title = "Estadísticas"
+            title = "Estadísticas"
 
-        cargarGrafico7Dias()
-        cargarGrafico30Dias()
-        cargarMejorDia()
-        cargarComparacionSemanas()
-        cargarComparacionMeses()
-        cargarTotalesAcumulados()
+            cargarGrafico7Dias()
+            cargarGrafico30Dias()
+            cargarMejorDia()
+            cargarComparacionSemanas()
+            cargarComparacionMeses()
+            cargarTotalesAcumulados()
+        } catch (e: Exception) {
+            val sw = StringWriter()
+            e.printStackTrace(PrintWriter(sw))
+            AlertDialog.Builder(this)
+                .setTitle("Error al cargar estadísticas")
+                .setMessage(sw.toString())
+                .setPositiveButton("Cerrar") { _, _ -> finish() }
+                .setCancelable(false)
+                .show()
+        }
     }
 
     private fun fechasUltimosNDias(n: Int): List<String> {
@@ -57,7 +71,6 @@ class EstadisticasActivity : AppCompatActivity() {
     private fun cargarGrafico30Dias() {
         val fechas = fechasUltimosNDias(30)
         val distancias = fechas.map { dbHelper.obtenerDia(it)?.distanciaKm?.toFloat() ?: 0f }
-        // Agrupamos de a 5 días para que el gráfico de 30 días no quede saturado
         val agrupado = distancias.chunked(5).map { it.sum() }
         val etiquetasAgrupadas = (1..agrupado.size).map { "G$it" }
         findViewById<BarChartView>(R.id.chart30Dias).setDatos(agrupado, etiquetasAgrupadas)
