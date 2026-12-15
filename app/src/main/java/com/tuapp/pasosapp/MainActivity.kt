@@ -22,12 +22,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvPasosHoy: TextView
     private lateinit var tvDistancia: TextView
     private lateinit var tvCalorias: TextView
-    private lateinit var tvTiempoActivo: TextView
+    private lateinit var tvEstadoCaminata: TextView
+    private lateinit var tvCronometro: TextView
+    private lateinit var tvVelocidadRitmo: TextView
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            val pasos = intent?.getIntExtra("pasos", 0) ?: 0
-            actualizarUI(pasos)
+            if (intent == null) return
+            val pasos = intent.getIntExtra("pasos", 0)
+            val distanciaKm = intent.getDoubleExtra("distanciaKm", 0.0)
+            val estaCaminando = intent.getBooleanExtra("estaCaminando", false)
+            val duracionSeg = intent.getLongExtra("duracionCaminataSeg", 0L)
+            val velKmh = intent.getDoubleExtra("velocidadKmh", 0.0)
+            val ritmoMinKm = intent.getDoubleExtra("ritmoMinPorKm", 0.0)
+            actualizarUI(pasos, distanciaKm, estaCaminando, duracionSeg, velKmh, ritmoMinKm)
         }
     }
 
@@ -41,7 +49,9 @@ class MainActivity : AppCompatActivity() {
         tvPasosHoy = findViewById(R.id.tvPasosHoy)
         tvDistancia = findViewById(R.id.tvDistancia)
         tvCalorias = findViewById(R.id.tvCalorias)
-        tvTiempoActivo = findViewById(R.id.tvTiempoActivo)
+        tvEstadoCaminata = findViewById(R.id.tvEstadoCaminata)
+        tvCronometro = findViewById(R.id.tvCronometro)
+        tvVelocidadRitmo = findViewById(R.id.tvVelocidadRitmo)
 
         val etAltura = findViewById<EditText>(R.id.etAltura)
         val etPeso = findViewById<EditText>(R.id.etPeso)
@@ -52,6 +62,10 @@ class MainActivity : AppCompatActivity() {
             val altura = etAltura.text.toString().toFloatOrNull() ?: 1.70f
             val peso = etPeso.text.toString().toFloatOrNull() ?: 70f
             prefs.edit().putFloat("altura_m", altura).putFloat("peso_kg", peso).apply()
+        }
+
+        findViewById<Button>(R.id.btnEstadisticas).setOnClickListener {
+            startActivity(Intent(this, EstadisticasActivity::class.java))
         }
 
         iniciarServicio()
@@ -70,7 +84,12 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         registerReceiver(receiver, IntentFilter(StepForegroundService.ACTION_UPDATE))
         val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-        actualizarUI(prefs.getInt("pasos_$hoy", 0))
+        val diaGuardado = dbHelper.obtenerDia(hoy)
+        actualizarUI(
+            prefs.getInt("pasos_$hoy", 0),
+            diaGuardado?.distanciaKm ?: 0.0,
+            false, 0L, 0.0, 0.0
+        )
     }
 
     override fun onPause() {
@@ -78,15 +97,29 @@ class MainActivity : AppCompatActivity() {
         unregisterReceiver(receiver)
     }
 
-    private fun actualizarUI(pasos: Int) {
-        val altura = prefs.getFloat("altura_m", 1.70f)
+    private fun actualizarUI(
+        pasos: Int, distanciaKm: Double, estaCaminando: Boolean,
+        duracionSeg: Long, velKmh: Double, ritmoMinKm: Double
+    ) {
         val peso = prefs.getFloat("peso_kg", 70f)
-        val zancada = altura * 0.414
-        val distKm = (pasos * zancada) / 1000.0
         val calorias = pasos * 0.04 * (peso / 70.0)
 
         tvPasosHoy.text = pasos.toString()
-        tvDistancia.text = "Distancia: %.2f km".format(distKm)
+        tvDistancia.text = "Distancia: %.2f km".format(distanciaKm)
         tvCalorias.text = "Calorías: %.0f kcal".format(calorias)
+
+        if (estaCaminando) {
+            tvEstadoCaminata.text = "🚶 Caminando"
+            val minutos = duracionSeg / 60
+            val segundos = duracionSeg % 60
+            tvCronometro.text = "Tiempo: %02d:%02d".format(minutos, segundos)
+            tvVelocidadRitmo.text = if (velKmh > 0)
+                "Velocidad: %.1f km/h · Ritmo: %.1f min/km".format(velKmh, ritmoMinKm)
+            else "Velocidad: calculando..."
+        } else {
+            tvEstadoCaminata.text = "⏸ Detenido"
+            tvCronometro.text = ""
+            tvVelocidadRitmo.text = ""
+        }
     }
 }
