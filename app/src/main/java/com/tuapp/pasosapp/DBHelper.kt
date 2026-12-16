@@ -13,7 +13,18 @@ data class ResumenDia(
     val tiempoSeg: Long
 )
 
-class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 2) {
+data class RutaResumen(
+    val id: Long,
+    val nombre: String,
+    val fecha: String,
+    val horaInicio: String,
+    val horaFin: String,
+    val distanciaKm: Double,
+    val duracionSeg: Long,
+    val favorita: Boolean
+)
+
+class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -41,11 +52,38 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 2
             )
             """.trimIndent()
         )
+        db.execSQL(
+            """
+            CREATE TABLE rutas (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT,
+                fecha TEXT,
+                hora_inicio TEXT,
+                hora_fin TEXT,
+                distancia_km REAL DEFAULT 0,
+                duracion_seg INTEGER DEFAULT 0,
+                favorita INTEGER DEFAULT 0
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE puntos_ruta (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ruta_id INTEGER,
+                lat REAL,
+                lon REAL,
+                timestamp INTEGER
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         db.execSQL("DROP TABLE IF EXISTS historial")
         db.execSQL("DROP TABLE IF EXISTS caminatas")
+        db.execSQL("DROP TABLE IF EXISTS rutas")
+        db.execSQL("DROP TABLE IF EXISTS puntos_ruta")
         onCreate(db)
     }
 
@@ -185,5 +223,99 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 2
         val db = writableDatabase
         db.execSQL("DELETE FROM historial")
         db.execSQL("DELETE FROM caminatas")
+    }
+
+    fun guardarRuta(
+        nombre: String, fecha: String, horaInicio: String, horaFin: String,
+        distanciaKm: Double, duracionSeg: Long
+    ): Long {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put("nombre", nombre)
+            put("fecha", fecha)
+            put("hora_inicio", horaInicio)
+            put("hora_fin", horaFin)
+            put("distancia_km", distanciaKm)
+            put("duracion_seg", duracionSeg)
+            put("favorita", 0)
+        }
+        return db.insert("rutas", null, values)
+    }
+
+    fun guardarPuntoRuta(rutaId: Long, lat: Double, lon: Double, timestamp: Long) {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put("ruta_id", rutaId)
+            put("lat", lat)
+            put("lon", lon)
+            put("timestamp", timestamp)
+        }
+        db.insert("puntos_ruta", null, values)
+    }
+
+    fun obtenerRutas(): List<RutaResumen> {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT id, nombre, fecha, hora_inicio, hora_fin, distancia_km, duracion_seg, favorita " +
+                "FROM rutas ORDER BY id DESC",
+            null
+        )
+        val lista = mutableListOf<RutaResumen>()
+        while (cursor.moveToNext()) {
+            lista.add(
+                RutaResumen(
+                    cursor.getLong(0), cursor.getString(1), cursor.getString(2),
+                    cursor.getString(3), cursor.getString(4), cursor.getDouble(5),
+                    cursor.getLong(6), cursor.getInt(7) == 1
+                )
+            )
+        }
+        cursor.close()
+        return lista
+    }
+
+    fun obtenerRutaPorId(id: Long): RutaResumen? {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT id, nombre, fecha, hora_inicio, hora_fin, distancia_km, duracion_seg, favorita " +
+                "FROM rutas WHERE id = ?",
+            arrayOf(id.toString())
+        )
+        var resultado: RutaResumen? = null
+        if (cursor.moveToFirst()) {
+            resultado = RutaResumen(
+                cursor.getLong(0), cursor.getString(1), cursor.getString(2),
+                cursor.getString(3), cursor.getString(4), cursor.getDouble(5),
+                cursor.getLong(6), cursor.getInt(7) == 1
+            )
+        }
+        cursor.close()
+        return resultado
+    }
+
+    fun obtenerPuntosRuta(rutaId: Long): List<Pair<Double, Double>> {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT lat, lon FROM puntos_ruta WHERE ruta_id = ? ORDER BY timestamp ASC",
+            arrayOf(rutaId.toString())
+        )
+        val lista = mutableListOf<Pair<Double, Double>>()
+        while (cursor.moveToNext()) {
+            lista.add(cursor.getDouble(0) to cursor.getDouble(1))
+        }
+        cursor.close()
+        return lista
+    }
+
+    fun marcarFavorita(rutaId: Long, favorita: Boolean) {
+        val db = writableDatabase
+        val values = ContentValues().apply { put("favorita", if (favorita) 1 else 0) }
+        db.update("rutas", values, "id = ?", arrayOf(rutaId.toString()))
+    }
+
+    fun borrarRuta(rutaId: Long) {
+        val db = writableDatabase
+        db.delete("puntos_ruta", "ruta_id = ?", arrayOf(rutaId.toString()))
+        db.delete("rutas", "id = ?", arrayOf(rutaId.toString()))
     }
 }
