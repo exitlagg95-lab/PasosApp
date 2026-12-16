@@ -24,7 +24,17 @@ data class RutaResumen(
     val favorita: Boolean
 )
 
-class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 3) {
+data class ResumenGuardado(
+    val id: Long,
+    val nombre: String,
+    val fecha: String,
+    val hora: String,
+    val pasos: Int,
+    val distanciaKm: Double,
+    val calorias: Double
+)
+
+class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -77,6 +87,19 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 3
             )
             """.trimIndent()
         )
+        db.execSQL(
+            """
+            CREATE TABLE resumenes_guardados (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT,
+                fecha TEXT,
+                hora TEXT,
+                pasos INTEGER DEFAULT 0,
+                distancia_km REAL DEFAULT 0,
+                calorias REAL DEFAULT 0
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -84,6 +107,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 3
         db.execSQL("DROP TABLE IF EXISTS caminatas")
         db.execSQL("DROP TABLE IF EXISTS rutas")
         db.execSQL("DROP TABLE IF EXISTS puntos_ruta")
+        db.execSQL("DROP TABLE IF EXISTS resumenes_guardados")
         onCreate(db)
     }
 
@@ -317,5 +341,44 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 3
         val db = writableDatabase
         db.delete("puntos_ruta", "ruta_id = ?", arrayOf(rutaId.toString()))
         db.delete("rutas", "id = ?", arrayOf(rutaId.toString()))
+    }
+
+    fun guardarResumenManual(nombre: String, pasos: Int, distanciaKm: Double, calorias: Double): Long {
+        val db = writableDatabase
+        val fecha = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        val hora = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+        val values = ContentValues().apply {
+            put("nombre", nombre)
+            put("fecha", fecha)
+            put("hora", hora)
+            put("pasos", pasos)
+            put("distancia_km", distanciaKm)
+            put("calorias", calorias)
+        }
+        return db.insert("resumenes_guardados", null, values)
+    }
+
+    fun obtenerResumenesGuardados(): List<ResumenGuardado> {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT id, nombre, fecha, hora, pasos, distancia_km, calorias FROM resumenes_guardados ORDER BY id DESC",
+            null
+        )
+        val lista = mutableListOf<ResumenGuardado>()
+        while (cursor.moveToNext()) {
+            lista.add(
+                ResumenGuardado(
+                    cursor.getLong(0), cursor.getString(1), cursor.getString(2), cursor.getString(3),
+                    cursor.getInt(4), cursor.getDouble(5), cursor.getDouble(6)
+                )
+            )
+        }
+        cursor.close()
+        return lista
+    }
+
+    fun borrarResumenGuardado(id: Long) {
+        val db = writableDatabase
+        db.delete("resumenes_guardados", "id = ?", arrayOf(id.toString()))
     }
 }
