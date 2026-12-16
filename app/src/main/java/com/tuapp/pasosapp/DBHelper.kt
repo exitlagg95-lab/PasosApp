@@ -377,8 +377,22 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4
         return lista
     }
 
-    fun borrarResumenGuardado(id: Long) {
+        fun borrarResumenGuardado(id: Long) {
         val db = writableDatabase
         db.delete("resumenes_guardados", "id = ?", arrayOf(id.toString()))
+    }
+
+    fun obtenerPasosPorMes(mesAno: String): Map<String, Int> {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT fecha, pasos FROM historial WHERE fecha LIKE ?",
+            arrayOf("$mesAno%")
+        )
+        val mapa = mutableMapOf<String, Int>()
+        while (cursor.moveToNext()) {
+            mapa[cursor.getString(0)] = cursor.getInt(1)
+        }
+        cursor.close()
+        return mapa
     }
 }
