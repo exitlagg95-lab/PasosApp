@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        
+        <activity
+            android:name=".RegistroRutaActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".RutaDetalleActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
