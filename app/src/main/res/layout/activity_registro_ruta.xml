@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/tvEstadoRuta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="⏸ Detenido"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="20dp" />
+
+    <TextView
+        android:id="@+id/tvDistanciaRuta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Distancia: 0.00 km"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tvTiempoRuta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Tiempo: 00:00"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/tvVelocidadRuta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Velocidad: 0.0 km/h"
+        android:textSize="18sp"
+        android:layout_marginBottom="32dp" />
+
+    <Button
+        android:id="@+id/btnToggleRuta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="▶ Iniciar ruta" />
+
+</LinearLayout>
