@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/tvNombreRuta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvInfoRuta"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="14sp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="16dp" />
+
+    <com.tuapp.pasosapp.RouteDrawView
+        android:id="@+id/routeDraw"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="#F0F0F0" />
+
+    <Button
+        android:id="@+id/btnFavorita"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="☆ Marcar como favorita"
+        android:layout_marginTop="16dp" />
+
+    <Button
+        android:id="@+id/btnBorrarRuta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Borrar ruta"
+        android:backgroundTint="#D32F2F"
+        android:layout_marginTop="8dp" />
+
+</LinearLayout>
