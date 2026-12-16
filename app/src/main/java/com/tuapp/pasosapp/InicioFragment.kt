@@ -1,5 +1,6 @@
 package com.tuapp.pasosapp
 
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,8 +10,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -25,6 +30,11 @@ class InicioFragment : Fragment() {
     private lateinit var tvCalorias: TextView
     private lateinit var tvObjetivo: TextView
     private lateinit var progressObjetivo: ProgressBar
+    private lateinit var contenedorResumenes: LinearLayout
+
+    private var pasosActuales = 0
+    private var distanciaActualKm = 0.0
+    private var caloriasActuales = 0.0
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -43,6 +53,11 @@ class InicioFragment : Fragment() {
         tvCalorias = view.findViewById(R.id.tvCalorias)
         tvObjetivo = view.findViewById(R.id.tvObjetivo)
         progressObjetivo = view.findViewById(R.id.progressObjetivo)
+        contenedorResumenes = view.findViewById(R.id.contenedorResumenes)
+
+        view.findViewById<Button>(R.id.btnGuardarResumen).setOnClickListener {
+            guardarResumenActual()
+        }
 
         return view
     }
@@ -53,6 +68,7 @@ class InicioFragment : Fragment() {
         val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         val diaGuardado = dbHelper.obtenerDia(hoy)
         actualizarUI(prefs.getInt("pasos_$hoy", 0), diaGuardado?.distanciaKm ?: 0.0)
+        cargarResumenesGuardados()
     }
 
     override fun onPause() {
@@ -65,6 +81,10 @@ class InicioFragment : Fragment() {
         val calorias = pasos * 0.04 * (peso / 70.0)
         val usarMillas = prefs.getBoolean("usar_millas", false)
 
+        pasosActuales = pasos
+        distanciaActualKm = distanciaKm
+        caloriasActuales = calorias
+
         tvPasosHoy.text = pasos.toString()
         tvDistancia.text = if (usarMillas) "Distancia: %.2f mi".format(distanciaKm * 0.621371)
             else "Distancia: %.2f km".format(distanciaKm)
@@ -76,5 +96,60 @@ class InicioFragment : Fragment() {
         progressObjetivo.progress = progreso
         tvObjetivo.text = if (pasos >= objetivo) "🎉 ¡Objetivo cumplido! ($pasos / $objetivo)"
             else "Objetivo: $pasos / $objetivo pasos ($progreso%)"
+    }
+
+    private fun guardarResumenActual() {
+        val input = EditText(requireContext())
+        input.hint = "Nombre (opcional, ej: Mañana)"
+        AlertDialog.Builder(requireContext())
+            .setTitle("Guardar resumen de hoy")
+            .setMessage("$pasosActuales pasos · %.2f km · %.0f kcal".format(distanciaActualKm, caloriasActuales))
+            .setView(input)
+            .setPositiveButton("Guardar") { _, _ ->
+                val nombre = input.text.toString().ifBlank {
+                    SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date())
+                }
+                dbHelper.guardarResumenManual(nombre, pasosActuales, distanciaActualKm, caloriasActuales)
+                Toast.makeText(requireContext(), "Resumen guardado", Toast.LENGTH_SHORT).show()
+                cargarResumenesGuardados()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun cargarResumenesGuardados() {
+        contenedorResumenes.removeAllViews()
+        val resumenes = dbHelper.obtenerResumenesGuardados()
+
+        if (resumenes.isEmpty()) return
+
+        val titulo = TextView(requireContext())
+        titulo.text = "Resúmenes guardados"
+        titulo.textSize = 16f
+        titulo.setPadding(0, 32, 0, 8)
+        titulo.setTypeface(null, android.graphics.Typeface.BOLD)
+        contenedorResumenes.addView(titulo)
+
+        for (r in resumenes) {
+            val item = LayoutInflater.from(requireContext())
+                .inflate(R.layout.item_ruta, contenedorResumenes, false)
+
+            item.findViewById<TextView>(R.id.tvNombreItem).text = r.nombre
+            item.findViewById<TextView>(R.id.tvInfoItem).text =
+                "${r.fecha} ${r.hora} · ${r.pasos} pasos · %.2f km · %.0f kcal".format(r.distanciaKm, r.calorias)
+
+            item.setOnClickListener {
+                AlertDialog.Builder(requireContext())
+                    .setTitle("Borrar resumen")
+                    .setMessage("¿Borrar \"${r.nombre}\"?")
+                    .setPositiveButton("Borrar") { _, _ ->
+                        dbHelper.borrarResumenGuardado(r.id)
+                        cargarResumenesGuardados()
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }
+            contenedorResumenes.addView(item)
+        }
     }
 }
