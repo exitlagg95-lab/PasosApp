@@ -1,0 +1,71 @@
+package com.tuapp.pasosapp
+
+import android.app.AlertDialog
+import android.os.Bundle
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+
+class RutaDetalleActivity : AppCompatActivity() {
+
+    private lateinit var dbHelper: DBHelper
+    private var rutaId: Long = -1
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_ruta_detalle)
+        title = "Detalle de ruta"
+
+        dbHelper = DBHelper(this)
+        rutaId = intent.getLongExtra("ruta_id", -1)
+        if (rutaId == -1L) { finish(); return }
+
+        cargarDatos()
+
+        findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
+        findViewById<Button>(R.id.btnBorrarRuta).setOnClickListener { confirmarBorrar() }
+    }
+
+    private fun cargarDatos() {
+        val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
+        val puntos = dbHelper.obtenerPuntosRuta(rutaId)
+
+        findViewById<TextView>(R.id.tvNombreRuta).text = ruta.nombre
+        findViewById<TextView>(R.id.tvInfoRuta).text =
+            "${ruta.fecha} · ${ruta.horaInicio} a ${ruta.horaFin}\n" +
+            "%.2f km · %d min · ritmo %.1f min/km".format(
+                ruta.distanciaKm, ruta.duracionSeg / 60,
+                if (ruta.distanciaKm > 0) (ruta.duracionSeg / 60.0) / ruta.distanciaKm else 0.0
+            )
+
+        findViewById<RouteDrawView>(R.id.routeDraw).setPuntos(puntos.map { it.first to it.second })
+
+        actualizarBotonFavorita(ruta.favorita)
+    }
+
+    private fun actualizarBotonFavorita(favorita: Boolean) {
+        findViewById<Button>(R.id.btnFavorita).text = if (favorita) "★ Quitar de favoritas" else "☆ Marcar como favorita"
+    }
+
+    private fun toggleFavorita() {
+        val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
+        val nuevaFavorita = !ruta.favorita
+        dbHelper.marcarFavorita(rutaId, nuevaFavorita)
+        actualizarBotonFavorita(nuevaFavorita)
+        Toast.makeText(this, if (nuevaFavorita) "Agregada a favoritas" else "Quitada de favoritas", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun confirmarBorrar() {
+        AlertDialog.Builder(this)
+            .setTitle("Borrar ruta")
+            .setMessage("¿Seguro que querés borrar esta ruta? No se puede deshacer.")
+            .setPositiveButton("Borrar") { _, _ ->
+                dbHelper.borrarRuta(rutaId)
+                Toast.makeText(this, "Ruta borrada", Toast.LENGTH_SHORT).show()
+                finish()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+}
