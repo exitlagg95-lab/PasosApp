@@ -102,12 +102,6 @@ class RegistroRutaActivity : AppCompatActivity() {
     }
 
     private fun detenerYGuardar() {
-        val serviceConn = object : android.content.ServiceConnection {
-            override fun onServiceConnected(name: android.content.ComponentName?, binder: android.os.IBinder?) {}
-            override fun onServiceDisconnected(name: android.content.ComponentName?) {}
-        }
-
-        // Como el servicio no usa binding, guardamos pidiéndole directamente via una instancia estática simple
         val service = RouteTrackingServiceHolder.instance
         if (service == null || service.cantidadPuntos() < 2) {
             stopService(Intent(this, RouteTrackingService::class.java))
