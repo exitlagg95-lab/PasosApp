@@ -425,4 +425,3 @@ data class CaminataResumen(
     val duracionSeg: Long,
     val velocidadPromKmh: Double
 )
-}
