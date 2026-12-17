@@ -8,14 +8,21 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ActividadFragment : Fragment() {
 
+    private lateinit var dbHelper: DBHelper
     private lateinit var tvEstado: TextView
     private lateinit var tvCronometro: TextView
     private lateinit var tvVelocidadRitmo: TextView
+    private lateinit var tvResumenHoy: TextView
+    private lateinit var contenedorCaminatas: LinearLayout
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -31,15 +38,19 @@ class ActividadFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflater.inflate(R.layout.fragment_actividad, container, false)
+        dbHelper = DBHelper(requireContext())
         tvEstado = view.findViewById(R.id.tvEstadoCaminata)
         tvCronometro = view.findViewById(R.id.tvCronometro)
         tvVelocidadRitmo = view.findViewById(R.id.tvVelocidadRitmo)
+        tvResumenHoy = view.findViewById(R.id.tvResumenHoy)
+        contenedorCaminatas = view.findViewById(R.id.contenedorCaminatas)
         return view
     }
 
     override fun onResume() {
         super.onResume()
         requireContext().registerReceiver(receiver, IntentFilter(StepForegroundService.ACTION_UPDATE))
+        cargarCaminatasDeHoy()
     }
 
     override fun onPause() {
@@ -58,6 +69,33 @@ class ActividadFragment : Fragment() {
             tvEstado.text = "⏸ Detenido"
             tvCronometro.text = ""
             tvVelocidadRitmo.text = ""
+        }
+    }
+
+    private fun cargarCaminatasDeHoy() {
+        val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val caminatas = dbHelper.obtenerCaminatasDeHoy(hoy)
+
+        contenedorCaminatas.removeAllViews()
+
+        if (caminatas.isEmpty()) {
+            tvResumenHoy.text = "Todavía no se registraron caminatas hoy."
+            return
+        }
+
+        val totalPasos = caminatas.sumOf { it.pasos }
+        val totalMinutos = caminatas.sumOf { it.duracionSeg } / 60
+        tvResumenHoy.text = "${caminatas.size} caminata(s) hoy · $totalPasos pasos · $totalMinutos min caminando"
+
+        for (c in caminatas) {
+            val item = LayoutInflater.from(requireContext())
+                .inflate(R.layout.item_ruta, contenedorCaminatas, false)
+
+            item.findViewById<TextView>(R.id.tvNombreItem).text = "${c.horaInicio} a ${c.horaFin}"
+            item.findViewById<TextView>(R.id.tvInfoItem).text =
+                "${c.pasos} pasos · %.2f km · %.1f km/h promedio".format(c.distanciaKm, c.velocidadPromKmh)
+
+            contenedorCaminatas.addView(item)
         }
     }
 }
