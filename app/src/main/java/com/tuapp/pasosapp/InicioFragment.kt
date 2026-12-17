@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -31,6 +32,7 @@ class InicioFragment : Fragment() {
     private lateinit var tvObjetivo: TextView
     private lateinit var progressObjetivo: ProgressBar
     private lateinit var contenedorResumenes: LinearLayout
+    private lateinit var btnToggleConteo: Button
 
     private var pasosActuales = 0
     private var distanciaActualKm = 0.0
@@ -54,10 +56,13 @@ class InicioFragment : Fragment() {
         tvObjetivo = view.findViewById(R.id.tvObjetivo)
         progressObjetivo = view.findViewById(R.id.progressObjetivo)
         contenedorResumenes = view.findViewById(R.id.contenedorResumenes)
+        btnToggleConteo = view.findViewById(R.id.btnToggleConteo)
 
         view.findViewById<Button>(R.id.btnGuardarResumen).setOnClickListener {
             guardarResumenActual()
         }
+
+        btnToggleConteo.setOnClickListener { toggleServicio() }
 
         return view
     }
@@ -69,11 +74,33 @@ class InicioFragment : Fragment() {
         val diaGuardado = dbHelper.obtenerDia(hoy)
         actualizarUI(prefs.getInt("pasos_$hoy", 0), diaGuardado?.distanciaKm ?: 0.0)
         cargarResumenesGuardados()
+        actualizarBotonConteo()
     }
 
     override fun onPause() {
         super.onPause()
         requireContext().unregisterReceiver(receiver)
+    }
+
+    private fun toggleServicio() {
+        val intent = Intent(requireContext(), StepForegroundService::class.java)
+        if (StepForegroundService.isRunning) {
+            requireContext().stopService(intent)
+            Toast.makeText(requireContext(), "Conteo de pasos detenido", Toast.LENGTH_SHORT).show()
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                requireContext().startForegroundService(intent)
+            } else {
+                requireContext().startService(intent)
+            }
+            Toast.makeText(requireContext(), "Conteo de pasos iniciado", Toast.LENGTH_SHORT).show()
+        }
+        view?.postDelayed({ actualizarBotonConteo() }, 500)
+    }
+
+    private fun actualizarBotonConteo() {
+        btnToggleConteo.text = if (StepForegroundService.isRunning)
+            "⏹ Detener conteo de pasos" else "▶ Iniciar conteo de pasos"
     }
 
     private fun actualizarUI(pasos: Int, distanciaKm: Double) {
