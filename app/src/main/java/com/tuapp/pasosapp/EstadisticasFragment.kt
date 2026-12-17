@@ -22,13 +22,18 @@ class EstadisticasFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_estadisticas, container, false)
         raiz = view
         dbHelper = DBHelper(requireContext())
-                view.findViewById<android.widget.Button>(R.id.btnVerCalendario).setOnClickListener {
+
+        view.findViewById<android.widget.Button>(R.id.btnVerCalendario).setOnClickListener {
             startActivity(android.content.Intent(requireContext(), CalendarioActivity::class.java))
         }
 
-        try {
-            cargarGrafico7Dias()
-        } catch (e: Exception) { }
+        try { cargarGrafico7Dias() } catch (e: Exception) { }
+        try { cargarGrafico30Dias() } catch (e: Exception) { }
+        try { cargarMejorDia() } catch (e: Exception) { }
+        try { cargarComparacionSemanas() } catch (e: Exception) { }
+        try { cargarComparacionMeses() } catch (e: Exception) { }
+        try { cargarTotalesAcumulados() } catch (e: Exception) { }
+
         return view
     }
 
