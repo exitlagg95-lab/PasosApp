@@ -57,11 +57,18 @@
             android:layout_marginBottom="16dp"
             android:text="Calorías: 0 kcal" />
 
-        <Button
+                <Button
             android:id="@+id/btnGuardarResumen"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="💾 Guardar resumen de hoy"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnToggleConteo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="▶ Iniciar conteo de pasos"
             android:layout_marginBottom="8dp" />
 
         <LinearLayout
