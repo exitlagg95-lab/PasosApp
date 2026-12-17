@@ -382,7 +382,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4
         db.delete("resumenes_guardados", "id = ?", arrayOf(id.toString()))
     }
 
-    fun obtenerPasosPorMes(mesAno: String): Map<String, Int> {
+        fun obtenerPasosPorMes(mesAno: String): Map<String, Int> {
         val db = readableDatabase
         val cursor = db.rawQuery(
             "SELECT fecha, pasos FROM historial WHERE fecha LIKE ?",
@@ -395,4 +395,34 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4
         cursor.close()
         return mapa
     }
+
+    fun obtenerCaminatasDeHoy(fecha: String): List<CaminataResumen> {
+        val db = readableDatabase
+        val cursor = db.rawQuery(
+            "SELECT hora_inicio, hora_fin, pasos, distancia_km, duracion_seg, velocidad_prom_kmh " +
+                "FROM caminatas WHERE fecha = ? ORDER BY id DESC",
+            arrayOf(fecha)
+        )
+        val lista = mutableListOf<CaminataResumen>()
+        while (cursor.moveToNext()) {
+            lista.add(
+                CaminataResumen(
+                    cursor.getString(0), cursor.getString(1), cursor.getInt(2),
+                    cursor.getDouble(3), cursor.getLong(4), cursor.getDouble(5)
+                )
+            )
+        }
+        cursor.close()
+        return lista
+    }
+}
+
+data class CaminataResumen(
+    val horaInicio: String,
+    val horaFin: String,
+    val pasos: Int,
+    val distanciaKm: Double,
+    val duracionSeg: Long,
+    val velocidadPromKmh: Double
+)
 }
