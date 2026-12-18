@@ -47,9 +47,17 @@ class PerfilFragment : Fragment() {
         view.findViewById<EditText>(R.id.etAltura).setText(prefs.getFloat("altura_m", 1.70f).toString())
         view.findViewById<EditText>(R.id.etPeso).setText(prefs.getFloat("peso_kg", 70f).toString())
 
-        val unidadMillas = prefs.getBoolean("usar_millas", false)
+                val unidadMillas = prefs.getBoolean("usar_millas", false)
         view.findViewById<RadioGroup>(R.id.rgUnidades).check(if (unidadMillas) R.id.rbMillas else R.id.rbKm)
         view.findViewById<CheckBox>(R.id.cbTemaOscuro).isChecked = prefs.getBoolean("tema_oscuro", false)
+
+        val umbral = prefs.getFloat("sensibilidad_umbral", 1.2f)
+        val idSensibilidad = when {
+            umbral >= 1.5f -> R.id.rbSensBaja
+            umbral <= 1.0f -> R.id.rbSensAlta
+            else -> R.id.rbSensMedia
+        }
+        view.findViewById<RadioGroup>(R.id.rgSensibilidad).check(idSensibilidad)
     }
 
     private fun guardarValores(view: View) {
