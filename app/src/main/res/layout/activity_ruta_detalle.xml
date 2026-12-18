@@ -27,12 +27,19 @@
         android:layout_weight="1"
         android:background="#F0F0F0" />
 
-    <Button
+        <Button
         android:id="@+id/btnFavorita"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="☆ Marcar como favorita"
         android:layout_marginTop="16dp" />
+
+    <Button
+        android:id="@+id/btnVerMapa"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="🗺️ Ver mapa con calles (requiere wifi)"
+        android:layout_marginTop="8dp" />
 
     <Button
         android:id="@+id/btnBorrarRuta"
