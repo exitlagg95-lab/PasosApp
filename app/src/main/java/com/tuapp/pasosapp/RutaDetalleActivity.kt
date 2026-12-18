@@ -1,6 +1,7 @@
 package com.tuapp.pasosapp
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
@@ -23,13 +24,14 @@ class RutaDetalleActivity : AppCompatActivity() {
 
         cargarDatos()
 
-                findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
+        findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
         findViewById<Button>(R.id.btnVerMapa).setOnClickListener {
-            val intent = android.content.Intent(this, MapaRutaActivity::class.java)
+            val intent = Intent(this, MapaRutaActivity::class.java)
             intent.putExtra("ruta_id", rutaId)
             startActivity(intent)
         }
         findViewById<Button>(R.id.btnBorrarRuta).setOnClickListener { confirmarBorrar() }
+    }
 
     private fun cargarDatos() {
         val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
