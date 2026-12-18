@@ -108,11 +108,57 @@
             android:background="#CCCCCC"
             android:layout_marginVertical="20dp" />
 
-        <CheckBox
+                <CheckBox
             android:id="@+id/cbTemaOscuro"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Tema oscuro" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#CCCCCC"
+            android:layout_marginVertical="20dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Sensibilidad del contador de pasos"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Si te cuenta pasos de más, bajala. Si te faltan pasos, subila."
+            android:textSize="13sp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp" />
+
+        <RadioGroup
+            android:id="@+id/rgSensibilidad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/rbSensBaja"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Baja (menos sensible, evita pasos de más)" />
+
+            <RadioButton
+                android:id="@+id/rbSensMedia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Media (recomendada)" />
+
+            <RadioButton
+                android:id="@+id/rbSensAlta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Alta (más sensible, detecta pasos suaves)" />
+
+        </RadioGroup>
 
         <Button
             android:id="@+id/btnGuardarConfig"
