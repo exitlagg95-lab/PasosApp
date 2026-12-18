@@ -66,9 +66,15 @@ class PerfilFragment : Fragment() {
         val objetivo = view.findViewById<EditText>(R.id.etObjetivo).text.toString().toIntOrNull() ?: 7000
         val altura = view.findViewById<EditText>(R.id.etAltura).text.toString().toFloatOrNull() ?: 1.70f
         val peso = view.findViewById<EditText>(R.id.etPeso).text.toString().toFloatOrNull() ?: 70f
-        val usarMillas = view.findViewById<RadioGroup>(R.id.rgUnidades).checkedRadioButtonId == R.id.rbMillas
+                val usarMillas = view.findViewById<RadioGroup>(R.id.rgUnidades).checkedRadioButtonId == R.id.rbMillas
         val temaOscuroAnterior = prefs.getBoolean("tema_oscuro", false)
         val temaOscuro = view.findViewById<CheckBox>(R.id.cbTemaOscuro).isChecked
+
+        val umbralNuevo = when (view.findViewById<RadioGroup>(R.id.rgSensibilidad).checkedRadioButtonId) {
+            R.id.rbSensBaja -> 1.6f
+            R.id.rbSensAlta -> 0.9f
+            else -> 1.2f
+        }
 
         prefs.edit()
             .putString("nombre_usuario", nombre)
@@ -78,7 +84,18 @@ class PerfilFragment : Fragment() {
             .putFloat("peso_kg", peso)
             .putBoolean("usar_millas", usarMillas)
             .putBoolean("tema_oscuro", temaOscuro)
+            .putFloat("sensibilidad_umbral", umbralNuevo)
             .apply()
+
+        if (StepForegroundService.isRunning) {
+            requireContext().stopService(Intent(requireContext(), StepForegroundService::class.java))
+            val intent = Intent(requireContext(), StepForegroundService::class.java)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                requireContext().startForegroundService(intent)
+            } else {
+                requireContext().startService(intent)
+            }
+        }
 
         Toast.makeText(requireContext(), "Configuración guardada", Toast.LENGTH_SHORT).show()
 
