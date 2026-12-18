@@ -5,12 +5,14 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import kotlin.math.sqrt
 
-class StepDetector(private val onStep: () -> Unit) : SensorEventListener {
+class StepDetector(
+    private val onStep: () -> Unit,
+    private val threshold: Float = 1.2f
+) : SensorEventListener {
 
     private var gravityEstimate = SensorManagerConst.GRAVITY_EARTH
     private var lastStepTime = 0L
 
-    private val threshold = 1.2f
     private val minStepIntervalMs = 300L
 
     private var isAboveThreshold = false
