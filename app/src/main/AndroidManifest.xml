@@ -37,6 +37,10 @@
         <activity
             android:name=".CalendarioActivity"
             android:exported="false" />
+        
+        <activity
+            android:name=".MapaRutaActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
