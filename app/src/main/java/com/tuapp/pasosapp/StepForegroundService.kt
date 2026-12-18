@@ -64,8 +64,9 @@ class StepForegroundService : Service() {
         pasosHoy = prefs.getInt("pasos_$fechaActual", 0)
         horaInicioActividad = System.currentTimeMillis()
 
-        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        stepDetector = StepDetector { onPasoDetectado() }
+                sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val umbral = prefs.getFloat("sensibilidad_umbral", 1.2f)
+        stepDetector = StepDetector({ onPasoDetectado() }, umbral)
 
         adquirirWakeLock()
         crearCanalNotificacion()
