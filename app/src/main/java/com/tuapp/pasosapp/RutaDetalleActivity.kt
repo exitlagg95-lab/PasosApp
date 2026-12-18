@@ -23,9 +23,13 @@ class RutaDetalleActivity : AppCompatActivity() {
 
         cargarDatos()
 
-        findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
+                findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
+        findViewById<Button>(R.id.btnVerMapa).setOnClickListener {
+            val intent = android.content.Intent(this, MapaRutaActivity::class.java)
+            intent.putExtra("ruta_id", rutaId)
+            startActivity(intent)
+        }
         findViewById<Button>(R.id.btnBorrarRuta).setOnClickListener { confirmarBorrar() }
-    }
 
     private fun cargarDatos() {
         val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
