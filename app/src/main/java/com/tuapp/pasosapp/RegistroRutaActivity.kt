@@ -130,12 +130,12 @@ class RegistroRutaActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun actualizarBoton() {
+       private fun actualizarBoton() {
         if (RouteTrackingService.isRunning) {
-            tvEstado.text = "📍 Rastreando..."
+            tvEstado.text = "✅ Ruta iniciada"
             btnToggle.text = "⏹ Detener y guardar ruta"
         } else {
-            tvEstado.text = "⏸ Detenido"
+            tvEstado.text = "🛑 Ruta detenida"
             btnToggle.text = "▶ Iniciar ruta"
         }
     }
