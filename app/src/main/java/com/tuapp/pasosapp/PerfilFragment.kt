@@ -1,9 +1,11 @@
 package com.tuapp.pasosapp
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -16,13 +18,17 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
+import java.io.BufferedReader
 import java.io.File
 import java.io.FileWriter
+import java.io.InputStreamReader
 
 class PerfilFragment : Fragment() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var dbHelper: DBHelper
+
+    private val REQUEST_IMPORTAR_CSV = 200
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflater.inflate(R.layout.fragment_perfil, container, false)
@@ -33,6 +39,7 @@ class PerfilFragment : Fragment() {
 
         view.findViewById<Button>(R.id.btnGuardarConfig).setOnClickListener { guardarValores(view) }
         view.findViewById<Button>(R.id.btnExportar).setOnClickListener { exportarDatos() }
+        view.findViewById<Button>(R.id.btnImportar).setOnClickListener { elegirArchivoParaImportar() }
         view.findViewById<Button>(R.id.btnRestablecer).setOnClickListener { confirmarRestablecer() }
         view.findViewById<Button>(R.id.btnReiniciarApp).setOnClickListener { confirmarReiniciarApp() }
 
@@ -47,7 +54,7 @@ class PerfilFragment : Fragment() {
         view.findViewById<EditText>(R.id.etAltura).setText(prefs.getFloat("altura_m", 1.70f).toString())
         view.findViewById<EditText>(R.id.etPeso).setText(prefs.getFloat("peso_kg", 70f).toString())
 
-                val unidadMillas = prefs.getBoolean("usar_millas", false)
+        val unidadMillas = prefs.getBoolean("usar_millas", false)
         view.findViewById<RadioGroup>(R.id.rgUnidades).check(if (unidadMillas) R.id.rbMillas else R.id.rbKm)
         view.findViewById<CheckBox>(R.id.cbTemaOscuro).isChecked = prefs.getBoolean("tema_oscuro", false)
 
@@ -66,7 +73,7 @@ class PerfilFragment : Fragment() {
         val objetivo = view.findViewById<EditText>(R.id.etObjetivo).text.toString().toIntOrNull() ?: 7000
         val altura = view.findViewById<EditText>(R.id.etAltura).text.toString().toFloatOrNull() ?: 1.70f
         val peso = view.findViewById<EditText>(R.id.etPeso).text.toString().toFloatOrNull() ?: 70f
-                val usarMillas = view.findViewById<RadioGroup>(R.id.rgUnidades).checkedRadioButtonId == R.id.rbMillas
+        val usarMillas = view.findViewById<RadioGroup>(R.id.rgUnidades).checkedRadioButtonId == R.id.rbMillas
         val temaOscuroAnterior = prefs.getBoolean("tema_oscuro", false)
         val temaOscuro = view.findViewById<CheckBox>(R.id.cbTemaOscuro).isChecked
 
@@ -127,6 +134,70 @@ class PerfilFragment : Fragment() {
             startActivity(Intent.createChooser(intent, "Exportar historial"))
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "No se pudo exportar: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun elegirArchivoParaImportar() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT)
+        intent.type = "*/*"
+        startActivityForResult(Intent.createChooser(intent, "Elegí el archivo CSV"), REQUEST_IMPORTAR_CSV)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_IMPORTAR_CSV && resultCode == Activity.RESULT_OK) {
+            val uri: Uri? = data?.data
+            if (uri != null) {
+                confirmarImportacion(uri)
+            }
+        }
+    }
+
+    private fun confirmarImportacion(uri: Uri) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Importar historial")
+            .setMessage("Esto va a agregar (o reemplazar si coincide la fecha) los días del archivo elegido a tu historial actual. ¿Confirmás?")
+            .setPositiveButton("Importar") { _, _ -> importarCsv(uri) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun importarCsv(uri: Uri) {
+        try {
+            val inputStream = requireContext().contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                Toast.makeText(requireContext(), "No se pudo abrir el archivo", Toast.LENGTH_LONG).show()
+                return
+            }
+
+            val reader = BufferedReader(InputStreamReader(inputStream))
+            var primeraLinea = true
+            var contador = 0
+
+            reader.forEachLine { linea ->
+                if (primeraLinea) {
+                    primeraLinea = false
+                    return@forEachLine
+                }
+                if (linea.isBlank()) return@forEachLine
+
+                val partes = linea.split(",")
+                if (partes.size >= 5) {
+                    val fecha = partes[0].trim()
+                    val pasos = partes[1].trim().toIntOrNull() ?: 0
+                    val distKm = partes[2].trim().toDoubleOrNull() ?: 0.0
+                    val calorias = partes[3].trim().toDoubleOrNull() ?: 0.0
+                    val tiempoSeg = partes[4].trim().toLongOrNull() ?: 0L
+
+                    dbHelper.guardarOActualizarDia(fecha, pasos, distKm, calorias, tiempoSeg)
+                    contador++
+                }
+            }
+            reader.close()
+
+            Toast.makeText(requireContext(), "Se importaron $contador día(s) correctamente", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Error al importar: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
