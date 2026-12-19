@@ -89,23 +89,24 @@ class RegistroRutaActivity : AppCompatActivity() {
         }
     }
 
-    private fun iniciarServicio() {
+        private fun iniciarServicio() {
+        RouteTrackingService.isRunning = true
         val intent = Intent(this, RouteTrackingService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
         } else {
             startService(intent)
         }
-                Toast.makeText(this, "Ruta iniciada — podés bloquear la pantalla, seguirá registrando", Toast.LENGTH_LONG).show()
-        tvEstado.text = "✅ Ruta iniciada"
+        Toast.makeText(this, "Ruta iniciada — podés bloquear la pantalla, seguirá registrando", Toast.LENGTH_LONG).show()
         actualizarBoton()
     }
+    }
 
-    private fun detenerYGuardar() {
+        private fun detenerYGuardar() {
         val service = RouteTrackingServiceHolder.instance
-                if (service == null || service.cantidadPuntos() < 2) {
+        if (service == null || service.cantidadPuntos() < 2) {
+            RouteTrackingService.isRunning = false
             stopService(Intent(this, RouteTrackingService::class.java))
-            tvEstado.text = "🛑 Ruta detenida"
             actualizarBoton()
             Toast.makeText(this, "No se registraron suficientes puntos para guardar", Toast.LENGTH_LONG).show()
             return
@@ -119,11 +120,13 @@ class RegistroRutaActivity : AppCompatActivity() {
             .setPositiveButton("Guardar") { _, _ ->
                 val nombre = input.text.toString().ifBlank { "Ruta sin nombre" }
                 service.finalizarYGuardar(nombre)
+                RouteTrackingService.isRunning = false
                 stopService(Intent(this, RouteTrackingService::class.java))
                 Toast.makeText(this, "Ruta guardada", Toast.LENGTH_SHORT).show()
                 finish()
             }
             .setNegativeButton("Descartar") { _, _ ->
+                RouteTrackingService.isRunning = false
                 stopService(Intent(this, RouteTrackingService::class.java))
                 finish()
             }
