@@ -173,12 +173,18 @@
             android:background="#CCCCCC"
             android:layout_marginVertical="20dp" />
 
-        <Button
+                <Button
             android:id="@+id/btnExportar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Exportar historial (CSV)" />
 
+        <Button
+            android:id="@+id/btnImportar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Importar historial (CSV)"
+            android:layout_marginTop="8dp" />
         <Button
             android:id="@+id/btnRestablecer"
             android:layout_width="match_parent"
