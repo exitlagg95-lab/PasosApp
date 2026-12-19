@@ -115,7 +115,28 @@ class EstadisticasFragment : Fragment() {
             "Este mes: ${actual.pasos} pasos · ${"%.2f".format(actual.distanciaKm)} km\n" +
             "Mes anterior: ${anterior.pasos} pasos · ${"%.2f".format(anterior.distanciaKm)} km"
     }
+    private fun cargarHorarioServicio() {
+        val prefs = requireContext().getSharedPreferences("pasos_prefs", android.content.Context.MODE_PRIVATE)
+        val hoy = sdf.format(Date())
+        val fechaInicio = prefs.getString("servicio_fecha_inicio", null)
 
+        val tv = raiz.findViewById<TextView>(R.id.tvHorarioServicio)
+        if (fechaInicio != hoy) {
+            tv.text = "Conteo de pasos: no se inició hoy"
+            return
+        }
+
+        val horaInicio = prefs.getString("servicio_hora_inicio", null)
+        val horaFin = prefs.getString("servicio_hora_fin", null)
+
+        tv.text = if (horaFin != null) {
+            "Conteo de pasos: $horaInicio a $horaFin (detenido)"
+        } else {
+            "Conteo de pasos: iniciado a las $horaInicio (en curso)"
+        }
+    }
+
+    private fun cargarTotalesAcumulados() {
     private fun cargarTotalesAcumulados() {
         val total = dbHelper.obtenerTotalAcumulado()
         raiz.findViewById<TextView>(R.id.tvTotalesAcumulados).text =
