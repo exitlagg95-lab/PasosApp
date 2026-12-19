@@ -89,7 +89,7 @@ class RegistroRutaActivity : AppCompatActivity() {
         }
     }
 
-        private fun iniciarServicio() {
+    private fun iniciarServicio() {
         RouteTrackingService.isRunning = true
         val intent = Intent(this, RouteTrackingService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -100,9 +100,8 @@ class RegistroRutaActivity : AppCompatActivity() {
         Toast.makeText(this, "Ruta iniciada — podés bloquear la pantalla, seguirá registrando", Toast.LENGTH_LONG).show()
         actualizarBoton()
     }
-    }
 
-        private fun detenerYGuardar() {
+    private fun detenerYGuardar() {
         val service = RouteTrackingServiceHolder.instance
         if (service == null || service.cantidadPuntos() < 2) {
             RouteTrackingService.isRunning = false
@@ -133,7 +132,7 @@ class RegistroRutaActivity : AppCompatActivity() {
             .show()
     }
 
-       private fun actualizarBoton() {
+    private fun actualizarBoton() {
         if (RouteTrackingService.isRunning) {
             tvEstado.text = "✅ Ruta iniciada"
             btnToggle.text = "⏹ Detener y guardar ruta"
