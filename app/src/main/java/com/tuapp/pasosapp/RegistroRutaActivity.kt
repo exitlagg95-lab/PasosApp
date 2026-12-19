@@ -96,8 +96,8 @@ class RegistroRutaActivity : AppCompatActivity() {
         } else {
             startService(intent)
         }
-        Toast.makeText(this, "Ruta iniciada — podés bloquear la pantalla, seguirá registrando", Toast.LENGTH_LONG).show()
-        tvEstado.text = "📍 Rastreando..."
+                Toast.makeText(this, "Ruta iniciada — podés bloquear la pantalla, seguirá registrando", Toast.LENGTH_LONG).show()
+        tvEstado.text = "✅ Ruta iniciada"
         actualizarBoton()
     }
 
