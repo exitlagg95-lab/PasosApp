@@ -64,7 +64,14 @@ class StepForegroundService : Service() {
         pasosHoy = prefs.getInt("pasos_$fechaActual", 0)
         horaInicioActividad = System.currentTimeMillis()
 
-                sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val horaInicioServicio = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        prefs.edit()
+            .putString("servicio_hora_inicio", horaInicioServicio)
+            .putString("servicio_fecha_inicio", fechaActual)
+            .remove("servicio_hora_fin")
+            .apply()
+
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val umbral = prefs.getFloat("sensibilidad_umbral", 1.2f)
         stepDetector = StepDetector({ onPasoDetectado() }, umbral)
 
@@ -105,21 +112,26 @@ class StepForegroundService : Service() {
         if (!isWalking) return
         val ahora = System.currentTimeMillis()
         if (ahora - lastStepTimestamp > WALK_TIMEOUT_MS) {
-            val pasosCaminata = pasosHoy - walkStartPasos
-            val distanciaCaminataKm = distanciaActualKm() - walkStartDistanciaKm
-            val duracionSeg = (lastStepTimestamp - walkStartTime) / 1000
-            val velProm = if (duracionSeg > 0) distanciaCaminataKm / (duracionSeg / 3600.0) else 0.0
-
-            val sdfHora = SimpleDateFormat("HH:mm", Locale.getDefault())
-            dbHelper.registrarCaminata(
-                fechaActual,
-                sdfHora.format(Date(walkStartTime)),
-                sdfHora.format(Date(lastStepTimestamp)),
-                pasosCaminata, distanciaCaminataKm, duracionSeg, velProm
-            )
-            isWalking = false
-            enviarBroadcast()
+            finalizarCaminataActual()
         }
+    }
+
+    private fun finalizarCaminataActual() {
+        if (!isWalking) return
+        val pasosCaminata = pasosHoy - walkStartPasos
+        val distanciaCaminataKm = distanciaActualKm() - walkStartDistanciaKm
+        val duracionSeg = (lastStepTimestamp - walkStartTime) / 1000
+        val velProm = if (duracionSeg > 0) distanciaCaminataKm / (duracionSeg / 3600.0) else 0.0
+
+        val sdfHora = SimpleDateFormat("HH:mm", Locale.getDefault())
+        dbHelper.registrarCaminata(
+            fechaActual,
+            sdfHora.format(Date(walkStartTime)),
+            sdfHora.format(Date(lastStepTimestamp)),
+            pasosCaminata, distanciaCaminataKm, duracionSeg, velProm
+        )
+        isWalking = false
+        enviarBroadcast()
     }
 
     private fun verificarCambioDeDia() {
@@ -213,6 +225,12 @@ class StepForegroundService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        if (isWalking) {
+            finalizarCaminataActual()
+        }
+        val horaFinServicio = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        prefs.edit().putString("servicio_hora_fin", horaFinServicio).apply()
+
         sensorManager.unregisterListener(stepDetector)
         handler.removeCallbacks(checkWalkRunnable)
         wakeLock?.let { if (it.isHeld) it.release() }
