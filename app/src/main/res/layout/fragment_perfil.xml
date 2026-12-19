@@ -186,12 +186,20 @@
             android:text="Importar historial (CSV)"
             android:layout_marginTop="8dp" />
 
-        <Button
+                <Button
             android:id="@+id/btnIgnorarOptimizacion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="🔋 Evitar que Android cierre la app (recomendado)"
             android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp" />
+
+        <Button
+            android:id="@+id/btnRestablecer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Restablecer historial"
+            android:backgroundTint="#D32F2F"
             android:layout_marginBottom="12dp" />
 
         <Button
