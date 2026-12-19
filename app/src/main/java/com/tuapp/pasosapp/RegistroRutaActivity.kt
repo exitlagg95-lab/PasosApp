@@ -103,9 +103,9 @@ class RegistroRutaActivity : AppCompatActivity() {
 
     private fun detenerYGuardar() {
         val service = RouteTrackingServiceHolder.instance
-        if (service == null || service.cantidadPuntos() < 2) {
+                if (service == null || service.cantidadPuntos() < 2) {
             stopService(Intent(this, RouteTrackingService::class.java))
-            tvEstado.text = "⏸ Detenido"
+            tvEstado.text = "🛑 Ruta detenida"
             actualizarBoton()
             Toast.makeText(this, "No se registraron suficientes puntos para guardar", Toast.LENGTH_LONG).show()
             return
