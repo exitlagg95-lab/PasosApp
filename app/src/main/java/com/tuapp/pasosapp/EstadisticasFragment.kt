@@ -27,7 +27,7 @@ class EstadisticasFragment : Fragment() {
             startActivity(android.content.Intent(requireContext(), CalendarioActivity::class.java))
         }
 
-                try { cargarHorarioServicio() } catch (e: Exception) { }
+        try { cargarHorarioServicio() } catch (e: Exception) { }
         try { cargarGrafico7Dias() } catch (e: Exception) { }
         try { cargarGrafico30Dias() } catch (e: Exception) { }
         try { cargarMejorDia() } catch (e: Exception) { }
@@ -115,6 +115,7 @@ class EstadisticasFragment : Fragment() {
             "Este mes: ${actual.pasos} pasos · ${"%.2f".format(actual.distanciaKm)} km\n" +
             "Mes anterior: ${anterior.pasos} pasos · ${"%.2f".format(anterior.distanciaKm)} km"
     }
+
     private fun cargarHorarioServicio() {
         val prefs = requireContext().getSharedPreferences("pasos_prefs", android.content.Context.MODE_PRIVATE)
         val hoy = sdf.format(Date())
@@ -136,7 +137,6 @@ class EstadisticasFragment : Fragment() {
         }
     }
 
-    private fun cargarTotalesAcumulados() {
     private fun cargarTotalesAcumulados() {
         val total = dbHelper.obtenerTotalAcumulado()
         raiz.findViewById<TextView>(R.id.tvTotalesAcumulados).text =
