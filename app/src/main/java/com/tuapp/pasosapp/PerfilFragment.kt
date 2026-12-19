@@ -42,7 +42,8 @@ class PerfilFragment : Fragment() {
 
         view.findViewById<Button>(R.id.btnGuardarConfig).setOnClickListener { guardarValores(view) }
         view.findViewById<Button>(R.id.btnExportar).setOnClickListener { exportarDatos() }
-        view.findViewById<Button>(R.id.btnImportar).setOnClickListener { elegirArchivoParaImportar() }
+                view.findViewById<Button>(R.id.btnImportar).setOnClickListener { elegirArchivoParaImportar() }
+        view.findViewById<Button>(R.id.btnIgnorarOptimizacion).setOnClickListener { pedirIgnorarOptimizacion() }
         view.findViewById<Button>(R.id.btnRestablecer).setOnClickListener { confirmarRestablecer() }
         view.findViewById<Button>(R.id.btnReiniciarApp).setOnClickListener { confirmarReiniciarApp() }
 
