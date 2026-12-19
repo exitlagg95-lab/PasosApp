@@ -147,6 +147,23 @@ class PerfilFragment : Fragment() {
         startActivityForResult(Intent.createChooser(intent, "Elegí el archivo CSV"), REQUEST_IMPORTAR_CSV)
     }
 
+    private fun pedirIgnorarOptimizacion() {
+        val pm = requireContext().getSystemService(Context.POWER_SERVICE) as PowerManager
+        val paquete = requireContext().packageName
+
+        if (pm.isIgnoringBatteryOptimizations(paquete)) {
+            Toast.makeText(requireContext(), "Ya está permitido ✅", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        try {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            intent.data = Uri.parse("package:$paquete")
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "No se pudo abrir el ajuste: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_IMPORTAR_CSV && resultCode == Activity.RESULT_OK) {
