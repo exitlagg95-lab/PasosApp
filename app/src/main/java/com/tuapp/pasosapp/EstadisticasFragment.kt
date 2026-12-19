@@ -27,6 +27,7 @@ class EstadisticasFragment : Fragment() {
             startActivity(android.content.Intent(requireContext(), CalendarioActivity::class.java))
         }
 
+                try { cargarHorarioServicio() } catch (e: Exception) { }
         try { cargarGrafico7Dias() } catch (e: Exception) { }
         try { cargarGrafico30Dias() } catch (e: Exception) { }
         try { cargarMejorDia() } catch (e: Exception) { }
