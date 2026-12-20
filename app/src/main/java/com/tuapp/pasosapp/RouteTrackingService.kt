@@ -14,7 +14,9 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -34,6 +36,15 @@ class RouteTrackingService : Service() {
     private var tiempoInicioMs = 0L
     private var ultimaVelocidadMs = 0f
 
+    private val tickHandler = Handler(Looper.getMainLooper())
+    private val tickRunnable = object : Runnable {
+        override fun run() {
+            enviarBroadcast()
+            actualizarNotificacion()
+            tickHandler.postDelayed(this, 1000L)
+        }
+    }
+
     companion object {
         const val CHANNEL_ID = "ruta_channel"
         const val NOTIF_ID = 2
@@ -50,8 +61,6 @@ class RouteTrackingService : Service() {
             }
             puntos.add(Triple(location.latitude, location.longitude, System.currentTimeMillis()))
             ultimaVelocidadMs = location.speed
-            actualizarNotificacion()
-            enviarBroadcast()
         }
 
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
@@ -62,6 +71,7 @@ class RouteTrackingService : Service() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        RouteTrackingServiceHolder.instance = this
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         dbHelper = DBHelper(this)
 
@@ -73,6 +83,7 @@ class RouteTrackingService : Service() {
         adquirirWakeLock()
         crearCanalNotificacion()
         startForeground(NOTIF_ID, construirNotificacion())
+        tickHandler.post(tickRunnable)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -109,7 +120,7 @@ class RouteTrackingService : Service() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PasosApp::RouteLock")
         wakeLock?.setReferenceCounted(false)
-        wakeLock?.acquire(4 * 60 * 60 * 1000L) // hasta 4 horas de margen
+        wakeLock?.acquire(4 * 60 * 60 * 1000L)
     }
 
     private fun crearCanalNotificacion() {
@@ -130,9 +141,10 @@ class RouteTrackingService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
         )
         val distKm = distanciaTotalM / 1000.0
+        val duracionSeg = (System.currentTimeMillis() - tiempoInicioMs) / 1000
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Registrando ruta")
-            .setContentText("%.2f km recorridos".format(distKm))
+            .setContentText("%.2f km · %02d:%02d".format(distKm, duracionSeg / 60, duracionSeg % 60))
             .setSmallIcon(android.R.drawable.ic_menu_mapmode)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
@@ -162,6 +174,8 @@ class RouteTrackingService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        RouteTrackingServiceHolder.instance = null
+        tickHandler.removeCallbacks(tickRunnable)
         locationManager.removeUpdates(locationListener)
         wakeLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
