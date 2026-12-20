@@ -35,8 +35,15 @@ class RouteDrawView @JvmOverloads constructor(
         } catch (e: Exception) { }
     }
 
-    private fun dibujar(canvas: Canvas) {
-        if (puntos.size < 2) return
+       private fun dibujar(canvas: Canvas) {
+        if (puntos.isEmpty()) return
+
+        if (puntos.size == 1) {
+            val cx = width / 2f
+            val cy = height / 2f
+            canvas.drawCircle(cx, cy, 16f, paintInicio)
+            return
+        }
 
         val lats = puntos.map { it.first }
         val lons = puntos.map { it.second }
