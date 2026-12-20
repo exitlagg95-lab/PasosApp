@@ -54,9 +54,9 @@ class RouteTrackingService : Service() {
 
         private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-            // Ignoramos lecturas poco precisas (típico en interiores), para evitar
-            // que el GPS "salte" de calle sin que la persona se haya movido en realidad.
-            if (location.accuracy > 25f) return
+                        // Ignoramos solo lecturas MUY malas (más de 80m de error), ya que en
+            // interiores el GPS puro de este dispositivo suele andar entre 20-50m.
+            if (location.accuracy > 80f) return
 
             if (puntos.isNotEmpty()) {
                 val (latAnt, lonAnt, _) = puntos.last()
