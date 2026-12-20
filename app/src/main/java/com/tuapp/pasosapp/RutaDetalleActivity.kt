@@ -69,7 +69,10 @@ class RutaDetalleActivity : AppCompatActivity() {
     private fun compartirResumen() {
         try {
             val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
-            val ritmo = if (ruta.distanciaKm > 0) (ruta.duracionSeg / 60.0) / ruta.distanciaKm else 0.0
+                        val distanciaSuficiente = ruta.distanciaKm >= 0.05
+            val ritmo = if (distanciaSuficiente) (ruta.duracionSeg / 60.0) / ruta.distanciaKm else 0.0
+
+            val lineaRitmo = if (distanciaSuficiente) "\n🏃 Ritmo promedio: %.1f min/km".format(ritmo) else ""
 
             val texto = """
                 🗺️ Ruta: ${ruta.nombre}
@@ -77,8 +80,7 @@ class RutaDetalleActivity : AppCompatActivity() {
                 🕐 Horario: ${ruta.horaInicio} a ${ruta.horaFin}
                 📏 Distancia: %.2f km
                 ⏱️ Duración: %d min
-                🏃 Ritmo promedio: %.1f min/km
-            """.trimIndent().format(ruta.distanciaKm, ruta.duracionSeg / 60, ritmo)
+            """.trimIndent().format(ruta.distanciaKm, ruta.duracionSeg / 60) + lineaRitmo
 
             val archivo = File(cacheDir, "resumen_ruta.txt")
             val writer = FileWriter(archivo)
