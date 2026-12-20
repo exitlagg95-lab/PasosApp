@@ -42,8 +42,13 @@ class ActividadFragment : Fragment() {
         tvEstado = view.findViewById(R.id.tvEstadoCaminata)
         tvCronometro = view.findViewById(R.id.tvCronometro)
         tvVelocidadRitmo = view.findViewById(R.id.tvVelocidadRitmo)
-        tvResumenHoy = view.findViewById(R.id.tvResumenHoy)
+                tvResumenHoy = view.findViewById(R.id.tvResumenHoy)
         contenedorCaminatas = view.findViewById(R.id.contenedorCaminatas)
+
+        view.findViewById<android.widget.Button>(R.id.btnBorrarActividad).setOnClickListener {
+            confirmarBorrarActividad()
+        }
+
         return view
     }
 
