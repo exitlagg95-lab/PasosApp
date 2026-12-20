@@ -34,7 +34,8 @@ class RegistroRutaActivity : AppCompatActivity() {
 
     private val REQUEST_LOCATION = 100
 
-    private val calleHandler = Handler(Looper.getMainLooper())
+        private val calleHandler = Handler(Looper.getMainLooper())
+    private var ultimoPuntoGeocodificado: Pair<Double, Double>? = null
     private val calleRunnable = object : Runnable {
         override fun run() {
             actualizarCalleActual()
@@ -92,9 +93,22 @@ class RegistroRutaActivity : AppCompatActivity() {
         calleHandler.removeCallbacks(calleRunnable)
     }
 
-    private fun actualizarCalleActual() {
+        private fun actualizarCalleActual() {
         val service = RouteTrackingServiceHolder.instance ?: return
         val punto = service.obtenerUltimoPunto() ?: return
+
+        // Solo volvemos a buscar la calle si nos movimos una distancia real
+        // (al menos 15 metros) desde la última vez que la buscamos.
+        val anterior = ultimoPuntoGeocodificado
+        if (anterior != null) {
+            val distancia = android.location.Location("").apply {
+                latitude = anterior.first; longitude = anterior.second
+            }.distanceTo(android.location.Location("").apply {
+                latitude = punto.first; longitude = punto.second
+            })
+            if (distancia < 15f) return
+        }
+        ultimoPuntoGeocodificado = punto
 
         Thread {
             try {
