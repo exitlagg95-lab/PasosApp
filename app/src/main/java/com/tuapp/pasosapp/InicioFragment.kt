@@ -182,19 +182,34 @@ class InicioFragment : Fragment() {
         }
     }
 
-    private fun confirmarBorrarInicio() {
+        private fun confirmarBorrarInicio() {
         AlertDialog.Builder(requireContext())
             .setTitle("Borrar datos de Inicio")
-            .setMessage("Esto borra solo los resúmenes guardados manualmente (no afecta tu historial de pasos diario, estadísticas ni rutas). ¿Confirmás?")
+            .setMessage("Esto borra los resúmenes guardados manualmente Y reinicia el contador de pasos de hoy a cero. No afecta las estadísticas de otros días ni las rutas. ¿Confirmás?")
             .setPositiveButton("Borrar") { _, _ ->
                 val resumenes = dbHelper.obtenerResumenesGuardados()
                 for (r in resumenes) {
                     dbHelper.borrarResumenGuardado(r.id)
                 }
-                Toast.makeText(requireContext(), "Resúmenes borrados", Toast.LENGTH_SHORT).show()
+
+                val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                prefs.edit().putInt("pasos_$hoy", 0).apply()
+                dbHelper.guardarOActualizarDia(hoy, 0, 0.0, 0.0, 0L)
+
+                if (StepForegroundService.isRunning) {
+                    requireContext().stopService(Intent(requireContext(), StepForegroundService::class.java))
+                    val intent = Intent(requireContext(), StepForegroundService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        requireContext().startForegroundService(intent)
+                    } else {
+                        requireContext().startService(intent)
+                    }
+                }
+
+                Toast.makeText(requireContext(), "Pasos de hoy y resúmenes reiniciados", Toast.LENGTH_SHORT).show()
+                actualizarUI(0, 0.0)
                 cargarResumenesGuardados()
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
-}
