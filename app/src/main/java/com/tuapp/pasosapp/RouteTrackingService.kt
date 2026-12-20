@@ -99,11 +99,14 @@ class RouteTrackingService : Service() {
         return START_STICKY
     }
 
-    fun obtenerEstadoActual(): FloatArray {
+        fun obtenerEstadoActual(): FloatArray {
         val duracionSeg = (System.currentTimeMillis() - tiempoInicioMs) / 1000f
         return floatArrayOf((distanciaTotalM / 1000.0).toFloat(), duracionSeg, ultimaVelocidadMs * 3.6f)
     }
 
+    fun obtenerUltimoPunto(): Pair<Double, Double>? {
+        return puntos.lastOrNull()?.let { it.first to it.second }
+    }
     private fun enviarBroadcast() {
         val duracionSeg = (System.currentTimeMillis() - tiempoInicioMs) / 1000
         sendBroadcast(
