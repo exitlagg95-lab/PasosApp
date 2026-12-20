@@ -42,12 +42,14 @@ class RutaDetalleActivity : AppCompatActivity() {
         val puntos = dbHelper.obtenerPuntosRuta(rutaId)
 
         findViewById<TextView>(R.id.tvNombreRuta).text = ruta.nombre
+                val distanciaSuficiente = ruta.distanciaKm >= 0.05
+        val textoRitmo = if (distanciaSuficiente) {
+            " · ritmo %.1f min/km".format((ruta.duracionSeg / 60.0) / ruta.distanciaKm)
+        } else ""
+
         findViewById<TextView>(R.id.tvInfoRuta).text =
             "${ruta.fecha} · ${ruta.horaInicio} a ${ruta.horaFin}\n" +
-            "%.2f km · %d min · ritmo %.1f min/km".format(
-                ruta.distanciaKm, ruta.duracionSeg / 60,
-                if (ruta.distanciaKm > 0) (ruta.duracionSeg / 60.0) / ruta.distanciaKm else 0.0
-            )
+            "%.2f km · %d min".format(ruta.distanciaKm, ruta.duracionSeg / 60) + textoRitmo
 
         findViewById<RouteDrawView>(R.id.routeDraw).setPuntos(puntos.map { it.first to it.second })
 
