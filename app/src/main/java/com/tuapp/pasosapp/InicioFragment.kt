@@ -62,7 +62,9 @@ class InicioFragment : Fragment() {
             guardarResumenActual()
         }
 
-        btnToggleConteo.setOnClickListener { toggleServicio() }
+                btnToggleConteo.setOnClickListener { toggleServicio() }
+
+        view.findViewById<Button>(R.id.btnBorrarInicio).setOnClickListener { confirmarBorrarInicio() }
 
         return view
     }
