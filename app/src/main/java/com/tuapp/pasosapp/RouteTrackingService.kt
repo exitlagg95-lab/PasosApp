@@ -52,16 +52,26 @@ class RouteTrackingService : Service() {
         var isRunning: Boolean = false
     }
 
-        private val locationListener = object : LocationListener {
+            private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
-                        // Ignoramos solo lecturas MUY malas (más de 80m de error), ya que en
+            // Ignoramos solo lecturas MUY malas (más de 80m de error), ya que en
             // interiores el GPS puro de este dispositivo suele andar entre 20-50m.
             if (location.accuracy > 80f) return
 
             if (puntos.isNotEmpty()) {
-                val (latAnt, lonAnt, _) = puntos.last()
+                val (latAnt, lonAnt, tsAnt) = puntos.last()
                 val anterior = Location("").apply { latitude = latAnt; longitude = lonAnt }
-                distanciaTotalM += anterior.distanceTo(location)
+                val distanciaDesdeUltimo = anterior.distanceTo(location)
+                val tiempoSeg = (System.currentTimeMillis() - tsAnt) / 1000.0
+
+                // Si el GPS implica una velocidad imposible caminando (más de 25 km/h ≈ 7 m/s),
+                // es un "salto" erróneo típico del GPS en interiores o con mala señal: lo descartamos.
+                val velocidadImplicadaMs = if (tiempoSeg > 0) distanciaDesdeUltimo / tiempoSeg else 0.0
+                if (velocidadImplicadaMs > 7.0 && distanciaDesdeUltimo > 15f) {
+                    return
+                }
+
+                distanciaTotalM += distanciaDesdeUltimo
             }
             puntos.add(Triple(location.latitude, location.longitude, System.currentTimeMillis()))
             ultimaVelocidadMs = location.speed
