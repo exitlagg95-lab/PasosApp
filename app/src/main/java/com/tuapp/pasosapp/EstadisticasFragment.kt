@@ -40,6 +40,19 @@ class EstadisticasFragment : Fragment() {
         }
 
         return view
+        
+    private fun confirmarBorrarEstadisticas() {
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle("Borrar estadísticas")
+            .setMessage("Esto borra todo el historial diario de pasos, distancia y calorías usado en gráficos, comparaciones y calendario. No afecta las rutas GPS ni los resúmenes guardados. ¿Confirmás?")
+            .setPositiveButton("Borrar") { _, _ ->
+                dbHelper.borrarSoloHistorialDiario()
+                Toast.makeText(requireContext(), "Estadísticas borradas", Toast.LENGTH_SHORT).show()
+                requireActivity().recreate()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
     }
 
     private fun fechasUltimosNDias(n: Int): List<String> {
