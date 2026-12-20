@@ -182,7 +182,7 @@ class InicioFragment : Fragment() {
         }
     }
 
-        private fun confirmarBorrarInicio() {
+    private fun confirmarBorrarInicio() {
         AlertDialog.Builder(requireContext())
             .setTitle("Borrar datos de Inicio")
             .setMessage("Esto borra los resúmenes guardados manualmente Y reinicia el contador de pasos de hoy a cero. No afecta las estadísticas de otros días ni las rutas. ¿Confirmás?")
@@ -213,3 +213,4 @@ class InicioFragment : Fragment() {
             .setNegativeButton("Cancelar", null)
             .show()
     }
+}
