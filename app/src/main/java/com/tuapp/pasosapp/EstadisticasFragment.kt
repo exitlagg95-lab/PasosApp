@@ -33,7 +33,11 @@ class EstadisticasFragment : Fragment() {
         try { cargarMejorDia() } catch (e: Exception) { }
         try { cargarComparacionSemanas() } catch (e: Exception) { }
         try { cargarComparacionMeses() } catch (e: Exception) { }
-        try { cargarTotalesAcumulados() } catch (e: Exception) { }
+                try { cargarTotalesAcumulados() } catch (e: Exception) { }
+
+        view.findViewById<android.widget.Button>(R.id.btnBorrarEstadisticas).setOnClickListener {
+            confirmarBorrarEstadisticas()
+        }
 
         return view
     }
