@@ -7,8 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -49,7 +51,7 @@ class RegistroRutaActivity : AppCompatActivity() {
         btnToggle = findViewById(R.id.btnToggleRuta)
 
         btnToggle.setOnClickListener {
-            if (RouteTrackingService.isRunning) detenerYGuardar() else pedirPermisoEIniciar()
+            if (RouteTrackingService.isRunning) detenerYGuardar() else verificarGpsYPedirPermiso()
         }
 
         actualizarBoton()
@@ -59,11 +61,36 @@ class RegistroRutaActivity : AppCompatActivity() {
         super.onResume()
         registerReceiver(receiver, IntentFilter(RouteTrackingService.ACTION_UPDATE))
         actualizarBoton()
+
+        val service = RouteTrackingServiceHolder.instance
+        if (RouteTrackingService.isRunning && service != null) {
+            val estado = service.obtenerEstadoActual()
+            actualizarUI(estado[0].toDouble(), estado[1].toLong(), estado[2].toDouble())
+        }
     }
 
     override fun onPause() {
         super.onPause()
         unregisterReceiver(receiver)
+    }
+
+    private fun verificarGpsYPedirPermiso() {
+        val locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val gpsActivado = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+
+        if (!gpsActivado) {
+            AlertDialog.Builder(this)
+                .setTitle("GPS desactivado")
+                .setMessage("Necesitás activar la ubicación del teléfono para registrar una ruta. Te llevo a los ajustes.")
+                .setPositiveButton("Ir a ajustes") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            return
+        }
+
+        pedirPermisoEIniciar()
     }
 
     private fun pedirPermisoEIniciar() {
@@ -103,11 +130,11 @@ class RegistroRutaActivity : AppCompatActivity() {
 
     private fun detenerYGuardar() {
         val service = RouteTrackingServiceHolder.instance
-        if (service == null || service.cantidadPuntos() < 2) {
+        if (service == null || service.cantidadPuntos() < 1) {
             RouteTrackingService.isRunning = false
             stopService(Intent(this, RouteTrackingService::class.java))
             actualizarBoton()
-            Toast.makeText(this, "No se registraron suficientes puntos para guardar", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "No se detectó señal de GPS, no hay nada para guardar", Toast.LENGTH_LONG).show()
             return
         }
 
