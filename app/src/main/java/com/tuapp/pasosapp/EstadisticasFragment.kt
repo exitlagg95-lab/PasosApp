@@ -1,10 +1,15 @@
 package com.tuapp.pasosapp
 
+import android.app.AlertDialog
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -23,8 +28,8 @@ class EstadisticasFragment : Fragment() {
         raiz = view
         dbHelper = DBHelper(requireContext())
 
-        view.findViewById<android.widget.Button>(R.id.btnVerCalendario).setOnClickListener {
-            startActivity(android.content.Intent(requireContext(), CalendarioActivity::class.java))
+        view.findViewById<Button>(R.id.btnVerCalendario).setOnClickListener {
+            startActivity(Intent(requireContext(), CalendarioActivity::class.java))
         }
 
         try { cargarHorarioServicio() } catch (e: Exception) { }
@@ -33,26 +38,13 @@ class EstadisticasFragment : Fragment() {
         try { cargarMejorDia() } catch (e: Exception) { }
         try { cargarComparacionSemanas() } catch (e: Exception) { }
         try { cargarComparacionMeses() } catch (e: Exception) { }
-                try { cargarTotalesAcumulados() } catch (e: Exception) { }
+        try { cargarTotalesAcumulados() } catch (e: Exception) { }
 
-        view.findViewById<android.widget.Button>(R.id.btnBorrarEstadisticas).setOnClickListener {
+        view.findViewById<Button>(R.id.btnBorrarEstadisticas).setOnClickListener {
             confirmarBorrarEstadisticas()
         }
 
         return view
-        
-    private fun confirmarBorrarEstadisticas() {
-        android.app.AlertDialog.Builder(requireContext())
-            .setTitle("Borrar estadísticas")
-            .setMessage("Esto borra todo el historial diario de pasos, distancia y calorías usado en gráficos, comparaciones y calendario. No afecta las rutas GPS ni los resúmenes guardados. ¿Confirmás?")
-            .setPositiveButton("Borrar") { _, _ ->
-                dbHelper.borrarSoloHistorialDiario()
-                Toast.makeText(requireContext(), "Estadísticas borradas", Toast.LENGTH_SHORT).show()
-                requireActivity().recreate()
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
-    }
     }
 
     private fun fechasUltimosNDias(n: Int): List<String> {
@@ -134,7 +126,7 @@ class EstadisticasFragment : Fragment() {
     }
 
     private fun cargarHorarioServicio() {
-        val prefs = requireContext().getSharedPreferences("pasos_prefs", android.content.Context.MODE_PRIVATE)
+        val prefs = requireContext().getSharedPreferences("pasos_prefs", Context.MODE_PRIVATE)
         val hoy = sdf.format(Date())
         val fechaInicio = prefs.getString("servicio_fecha_inicio", null)
 
@@ -160,5 +152,18 @@ class EstadisticasFragment : Fragment() {
             "Acumulado histórico:\n" +
             "${total.pasos} pasos · ${"%.2f".format(total.distanciaKm)} km · " +
             "${total.calorias.toInt()} kcal · ${total.tiempoSeg / 60} min activos"
+    }
+
+    private fun confirmarBorrarEstadisticas() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Borrar estadísticas")
+            .setMessage("Esto borra todo el historial diario de pasos, distancia y calorías usado en gráficos, comparaciones y calendario. No afecta las rutas GPS ni los resúmenes guardados. ¿Confirmás?")
+            .setPositiveButton("Borrar") { _, _ ->
+                dbHelper.borrarSoloHistorialDiario()
+                Toast.makeText(requireContext(), "Estadísticas borradas", Toast.LENGTH_SHORT).show()
+                requireActivity().recreate()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 }
