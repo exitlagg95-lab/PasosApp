@@ -377,12 +377,12 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4
         return lista
     }
 
-        fun borrarResumenGuardado(id: Long) {
+    fun borrarResumenGuardado(id: Long) {
         val db = writableDatabase
         db.delete("resumenes_guardados", "id = ?", arrayOf(id.toString()))
     }
 
-        fun obtenerPasosPorMes(mesAno: String): Map<String, Int> {
+    fun obtenerPasosPorMes(mesAno: String): Map<String, Int> {
         val db = readableDatabase
         val cursor = db.rawQuery(
             "SELECT fecha, pasos FROM historial WHERE fecha LIKE ?",
@@ -395,7 +395,8 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4
         cursor.close()
         return mapa
     }
-         fun borrarSoloHistorialDiario() {
+
+    fun borrarSoloHistorialDiario() {
         val db = writableDatabase
         db.execSQL("DELETE FROM historial")
     }
@@ -411,7 +412,6 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4
         db.execSQL("DELETE FROM rutas")
     }
 
-    fun obtenerCaminatasDeHoy(fecha: String): List<CaminataResumen> {
     fun obtenerCaminatasDeHoy(fecha: String): List<CaminataResumen> {
         val db = readableDatabase
         val cursor = db.rawQuery(
