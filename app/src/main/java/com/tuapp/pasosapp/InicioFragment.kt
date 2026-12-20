@@ -174,6 +174,22 @@ class InicioFragment : Fragment() {
                     .setPositiveButton("Borrar") { _, _ ->
                         dbHelper.borrarResumenGuardado(r.id)
                         cargarResumenesGuardados()
+                        
+    private fun confirmarBorrarInicio() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Borrar datos de Inicio")
+            .setMessage("Esto borra solo los resúmenes guardados manualmente (no afecta tu historial de pasos diario, estadísticas ni rutas). ¿Confirmás?")
+            .setPositiveButton("Borrar") { _, _ ->
+                val resumenes = dbHelper.obtenerResumenesGuardados()
+                for (r in resumenes) {
+                    dbHelper.borrarResumenGuardado(r.id)
+                }
+                Toast.makeText(requireContext(), "Resúmenes borrados", Toast.LENGTH_SHORT).show()
+                cargarResumenesGuardados()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
                     }
                     .setNegativeButton("Cancelar", null)
                     .show()
