@@ -1,5 +1,6 @@
 package com.tuapp.pasosapp
 
+import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -8,8 +9,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,10 +45,10 @@ class ActividadFragment : Fragment() {
         tvEstado = view.findViewById(R.id.tvEstadoCaminata)
         tvCronometro = view.findViewById(R.id.tvCronometro)
         tvVelocidadRitmo = view.findViewById(R.id.tvVelocidadRitmo)
-                tvResumenHoy = view.findViewById(R.id.tvResumenHoy)
+        tvResumenHoy = view.findViewById(R.id.tvResumenHoy)
         contenedorCaminatas = view.findViewById(R.id.contenedorCaminatas)
 
-        view.findViewById<android.widget.Button>(R.id.btnBorrarActividad).setOnClickListener {
+        view.findViewById<Button>(R.id.btnBorrarActividad).setOnClickListener {
             confirmarBorrarActividad()
         }
 
@@ -56,19 +59,6 @@ class ActividadFragment : Fragment() {
         super.onResume()
         requireContext().registerReceiver(receiver, IntentFilter(StepForegroundService.ACTION_UPDATE))
         cargarCaminatasDeHoy()
-        
-    private fun confirmarBorrarActividad() {
-        android.app.AlertDialog.Builder(requireContext())
-            .setTitle("Borrar caminatas")
-            .setMessage("Esto borra el registro de caminatas detectadas automáticamente (no afecta tus pasos totales del día ni las estadísticas). ¿Confirmás?")
-            .setPositiveButton("Borrar") { _, _ ->
-                dbHelper.borrarSoloCaminatas()
-                Toast.makeText(requireContext(), "Caminatas borradas", Toast.LENGTH_SHORT).show()
-                cargarCaminatasDeHoy()
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
-    }
     }
 
     override fun onPause() {
@@ -115,5 +105,18 @@ class ActividadFragment : Fragment() {
 
             contenedorCaminatas.addView(item)
         }
+    }
+
+    private fun confirmarBorrarActividad() {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Borrar caminatas")
+            .setMessage("Esto borra el registro de caminatas detectadas automáticamente (no afecta tus pasos totales del día ni las estadísticas). ¿Confirmás?")
+            .setPositiveButton("Borrar") { _, _ ->
+                dbHelper.borrarSoloCaminatas()
+                Toast.makeText(requireContext(), "Caminatas borradas", Toast.LENGTH_SHORT).show()
+                cargarCaminatasDeHoy()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 }
