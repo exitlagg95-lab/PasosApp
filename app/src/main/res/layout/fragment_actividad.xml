@@ -55,11 +55,19 @@
             android:textSize="14sp"
             android:layout_marginBottom="12dp" />
 
-        <LinearLayout
+                <LinearLayout
             android:id="@+id/contenedorCaminatas"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/btnBorrarActividad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🗑️ Borrar caminatas registradas"
+            android:backgroundTint="#D32F2F"
+            android:layout_marginTop="16dp" />
 
     </LinearLayout>
 </ScrollView>
