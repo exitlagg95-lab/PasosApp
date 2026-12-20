@@ -128,12 +128,20 @@
             android:background="#CCCCCC"
             android:layout_marginVertical="20dp" />
 
-        <TextView
+                <TextView
             android:id="@+id/tvTotalesAcumulados"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="16sp"
             android:textStyle="bold"
+            android:layout_marginBottom="20dp" />
+
+        <Button
+            android:id="@+id/btnBorrarEstadisticas"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="🗑️ Borrar historial de estadísticas"
+            android:backgroundTint="#D32F2F"
             android:layout_marginBottom="30dp" />
 
     </LinearLayout>
