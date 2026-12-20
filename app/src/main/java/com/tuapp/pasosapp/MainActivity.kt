@@ -6,9 +6,12 @@ import android.os.Build
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
+
+    private lateinit var viewPager: ViewPager2
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,25 +29,34 @@ class MainActivity : AppCompatActivity() {
         mostrarUltimoCrashSiExiste()
 
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNav)
-        if (savedInstanceState == null) {
-            cambiarFragmento(InicioFragment())
-        }
-        bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.nav_inicio -> cambiarFragmento(InicioFragment())
-                R.id.nav_actividad -> cambiarFragmento(ActividadFragment())
-                R.id.nav_estadisticas -> cambiarFragmento(EstadisticasFragment())
-                R.id.nav_rutas -> cambiarFragmento(RutasFragment())
-                R.id.nav_perfil -> cambiarFragmento(PerfilFragment())
+        viewPager = findViewById(R.id.viewPager)
+        viewPager.adapter = PagerAdapter(this)
+        viewPager.offscreenPageLimit = 4
+
+        viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                val id = when (position) {
+                    0 -> R.id.nav_inicio
+                    1 -> R.id.nav_actividad
+                    2 -> R.id.nav_estadisticas
+                    3 -> R.id.nav_rutas
+                    else -> R.id.nav_perfil
+                }
+                bottomNav.menu.findItem(id).isChecked = true
             }
+        })
+
+        bottomNav.setOnItemSelectedListener { item ->
+            val posicion = when (item.itemId) {
+                R.id.nav_inicio -> 0
+                R.id.nav_actividad -> 1
+                R.id.nav_estadisticas -> 2
+                R.id.nav_rutas -> 3
+                else -> 4
+            }
+            viewPager.setCurrentItem(posicion, true)
             true
         }
-    }
-
-    private fun cambiarFragmento(fragment: androidx.fragment.app.Fragment) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .commit()
     }
 
     private fun mostrarUltimoCrashSiExiste() {
