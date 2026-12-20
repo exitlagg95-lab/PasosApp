@@ -7,9 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
@@ -18,6 +21,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
 class RegistroRutaActivity : AppCompatActivity() {
 
@@ -25,9 +29,18 @@ class RegistroRutaActivity : AppCompatActivity() {
     private lateinit var tvDistancia: TextView
     private lateinit var tvTiempo: TextView
     private lateinit var tvVelocidad: TextView
+    private lateinit var tvCalleActual: TextView
     private lateinit var btnToggle: Button
 
     private val REQUEST_LOCATION = 100
+
+    private val calleHandler = Handler(Looper.getMainLooper())
+    private val calleRunnable = object : Runnable {
+        override fun run() {
+            actualizarCalleActual()
+            calleHandler.postDelayed(this, 15000L)
+        }
+    }
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -48,6 +61,7 @@ class RegistroRutaActivity : AppCompatActivity() {
         tvDistancia = findViewById(R.id.tvDistanciaRuta)
         tvTiempo = findViewById(R.id.tvTiempoRuta)
         tvVelocidad = findViewById(R.id.tvVelocidadRuta)
+        tvCalleActual = findViewById(R.id.tvCalleActual)
         btnToggle = findViewById(R.id.btnToggleRuta)
 
         btnToggle.setOnClickListener {
@@ -66,12 +80,44 @@ class RegistroRutaActivity : AppCompatActivity() {
         if (RouteTrackingService.isRunning && service != null) {
             val estado = service.obtenerEstadoActual()
             actualizarUI(estado[0].toDouble(), estado[1].toLong(), estado[2].toDouble())
+            calleHandler.post(calleRunnable)
+        } else {
+            tvCalleActual.text = ""
         }
     }
 
     override fun onPause() {
         super.onPause()
         unregisterReceiver(receiver)
+        calleHandler.removeCallbacks(calleRunnable)
+    }
+
+    private fun actualizarCalleActual() {
+        val service = RouteTrackingServiceHolder.instance ?: return
+        val punto = service.obtenerUltimoPunto() ?: return
+
+        Thread {
+            try {
+                if (Geocoder.isPresent()) {
+                    val geocoder = Geocoder(this, Locale.getDefault())
+                    @Suppress("DEPRECATION")
+                    val direcciones = geocoder.getFromLocation(punto.first, punto.second, 1)
+                    val calle = direcciones?.firstOrNull()?.thoroughfare
+
+                    runOnUiThread {
+                        tvCalleActual.text = if (!calle.isNullOrBlank()) {
+                            "📍 Calle: $calle"
+                        } else {
+                            "📍 Calle: no identificada"
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    tvCalleActual.text = "📍 Calle: sin conexión para identificarla"
+                }
+            }
+        }.start()
     }
 
     private fun verificarGpsYPedirPermiso() {
@@ -126,6 +172,7 @@ class RegistroRutaActivity : AppCompatActivity() {
         }
         Toast.makeText(this, "Ruta iniciada — podés bloquear la pantalla, seguirá registrando", Toast.LENGTH_LONG).show()
         actualizarBoton()
+        calleHandler.post(calleRunnable)
     }
 
     private fun detenerYGuardar() {
@@ -134,6 +181,7 @@ class RegistroRutaActivity : AppCompatActivity() {
             RouteTrackingService.isRunning = false
             stopService(Intent(this, RouteTrackingService::class.java))
             actualizarBoton()
+            calleHandler.removeCallbacks(calleRunnable)
             Toast.makeText(this, "No se detectó señal de GPS, no hay nada para guardar", Toast.LENGTH_LONG).show()
             return
         }
@@ -148,12 +196,14 @@ class RegistroRutaActivity : AppCompatActivity() {
                 service.finalizarYGuardar(nombre)
                 RouteTrackingService.isRunning = false
                 stopService(Intent(this, RouteTrackingService::class.java))
+                calleHandler.removeCallbacks(calleRunnable)
                 Toast.makeText(this, "Ruta guardada", Toast.LENGTH_SHORT).show()
                 finish()
             }
             .setNegativeButton("Descartar") { _, _ ->
                 RouteTrackingService.isRunning = false
                 stopService(Intent(this, RouteTrackingService::class.java))
+                calleHandler.removeCallbacks(calleRunnable)
                 finish()
             }
             .show()
