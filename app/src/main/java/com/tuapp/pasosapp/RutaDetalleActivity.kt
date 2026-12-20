@@ -7,6 +7,9 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.FileWriter
 
 class RutaDetalleActivity : AppCompatActivity() {
 
@@ -30,6 +33,7 @@ class RutaDetalleActivity : AppCompatActivity() {
             intent.putExtra("ruta_id", rutaId)
             startActivity(intent)
         }
+        findViewById<Button>(R.id.btnCompartirRuta).setOnClickListener { compartirResumen() }
         findViewById<Button>(R.id.btnBorrarRuta).setOnClickListener { confirmarBorrar() }
     }
 
@@ -60,6 +64,39 @@ class RutaDetalleActivity : AppCompatActivity() {
         dbHelper.marcarFavorita(rutaId, nuevaFavorita)
         actualizarBotonFavorita(nuevaFavorita)
         Toast.makeText(this, if (nuevaFavorita) "Agregada a favoritas" else "Quitada de favoritas", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun compartirResumen() {
+        try {
+            val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
+            val ritmo = if (ruta.distanciaKm > 0) (ruta.duracionSeg / 60.0) / ruta.distanciaKm else 0.0
+
+            val texto = """
+                🗺️ Ruta: ${ruta.nombre}
+                📅 Fecha: ${ruta.fecha}
+                🕐 Horario: ${ruta.horaInicio} a ${ruta.horaFin}
+                📏 Distancia: %.2f km
+                ⏱️ Duración: %d min
+                🏃 Ritmo promedio: %.1f min/km
+            """.trimIndent().format(ruta.distanciaKm, ruta.duracionSeg / 60, ritmo)
+
+            val archivo = File(cacheDir, "resumen_ruta.txt")
+            val writer = FileWriter(archivo)
+            writer.write(texto)
+            writer.flush()
+            writer.close()
+
+            val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", archivo)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, texto)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Compartir resumen de ruta"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "No se pudo compartir: ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun confirmarBorrar() {
