@@ -20,11 +20,26 @@ class RutasFragment : Fragment() {
         dbHelper = DBHelper(requireContext())
         contenedorLista = view.findViewById(R.id.contenedorRutas)
 
-        view.findViewById<Button>(R.id.btnNuevaRuta).setOnClickListener {
+                view.findViewById<Button>(R.id.btnNuevaRuta).setOnClickListener {
             startActivity(Intent(requireContext(), RegistroRutaActivity::class.java))
         }
 
+        view.findViewById<Button>(R.id.btnBorrarRutas).setOnClickListener { confirmarBorrarRutas() }
+
         return view
+        
+    private fun confirmarBorrarRutas() {
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle("Borrar todas las rutas")
+            .setMessage("Esto borra TODAS las rutas GPS guardadas, incluidas las favoritas. No afecta tus pasos ni estadísticas. ¿Confirmás?")
+            .setPositiveButton("Borrar") { _, _ ->
+                dbHelper.borrarTodasLasRutas()
+                Toast.makeText(requireContext(), "Rutas borradas", Toast.LENGTH_SHORT).show()
+                cargarRutas()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
     }
 
     override fun onResume() {
