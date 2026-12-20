@@ -56,6 +56,19 @@ class ActividadFragment : Fragment() {
         super.onResume()
         requireContext().registerReceiver(receiver, IntentFilter(StepForegroundService.ACTION_UPDATE))
         cargarCaminatasDeHoy()
+        
+    private fun confirmarBorrarActividad() {
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle("Borrar caminatas")
+            .setMessage("Esto borra el registro de caminatas detectadas automáticamente (no afecta tus pasos totales del día ni las estadísticas). ¿Confirmás?")
+            .setPositiveButton("Borrar") { _, _ ->
+                dbHelper.borrarSoloCaminatas()
+                Toast.makeText(requireContext(), "Caminatas borradas", Toast.LENGTH_SHORT).show()
+                cargarCaminatasDeHoy()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
     }
 
     override fun onPause() {
