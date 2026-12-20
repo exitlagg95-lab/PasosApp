@@ -395,7 +395,23 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, "pasos.db", null, 4
         cursor.close()
         return mapa
     }
+         fun borrarSoloHistorialDiario() {
+        val db = writableDatabase
+        db.execSQL("DELETE FROM historial")
+    }
 
+    fun borrarSoloCaminatas() {
+        val db = writableDatabase
+        db.execSQL("DELETE FROM caminatas")
+    }
+
+    fun borrarTodasLasRutas() {
+        val db = writableDatabase
+        db.execSQL("DELETE FROM puntos_ruta")
+        db.execSQL("DELETE FROM rutas")
+    }
+
+    fun obtenerCaminatasDeHoy(fecha: String): List<CaminataResumen> {
     fun obtenerCaminatasDeHoy(fecha: String): List<CaminataResumen> {
         val db = readableDatabase
         val cursor = db.rawQuery(
