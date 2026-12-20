@@ -62,7 +62,7 @@ class InicioFragment : Fragment() {
             guardarResumenActual()
         }
 
-                btnToggleConteo.setOnClickListener { toggleServicio() }
+        btnToggleConteo.setOnClickListener { toggleServicio() }
 
         view.findViewById<Button>(R.id.btnBorrarInicio).setOnClickListener { confirmarBorrarInicio() }
 
@@ -174,7 +174,14 @@ class InicioFragment : Fragment() {
                     .setPositiveButton("Borrar") { _, _ ->
                         dbHelper.borrarResumenGuardado(r.id)
                         cargarResumenesGuardados()
-                        
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }
+            contenedorResumenes.addView(item)
+        }
+    }
+
     private fun confirmarBorrarInicio() {
         AlertDialog.Builder(requireContext())
             .setTitle("Borrar datos de Inicio")
@@ -189,12 +196,5 @@ class InicioFragment : Fragment() {
             }
             .setNegativeButton("Cancelar", null)
             .show()
-    }
-                    }
-                    .setNegativeButton("Cancelar", null)
-                    .show()
-            }
-            contenedorResumenes.addView(item)
-        }
     }
 }
