@@ -29,14 +29,23 @@
         android:text="Tiempo: 00:00"
         android:textSize="18sp" />
 
-    <TextView
+        <TextView
         android:id="@+id/tvVelocidadRuta"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Velocidad: 0.0 km/h"
-        android:textSize="18sp"
-        android:layout_marginBottom="32dp" />
+        android:textSize="18sp" />
 
+    <TextView
+        android:id="@+id/tvCalleActual"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="📍 Calle: buscando ubicación..."
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="32dp" />
     <Button
         android:id="@+id/btnToggleRuta"
         android:layout_width="match_parent"
