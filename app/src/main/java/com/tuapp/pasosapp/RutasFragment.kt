@@ -12,7 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 
-class RutasFragment : Fragment() {
+class RutasFragment : Fragment(), Refrescable {
 
     private lateinit var dbHelper: DBHelper
     private lateinit var contenedorLista: LinearLayout
@@ -66,7 +66,9 @@ class RutasFragment : Fragment() {
             contenedorLista.addView(item)
         }
     }
-
+    override fun refrescar() {
+        cargarRutas()
+    }
     private fun confirmarBorrarRutas() {
         AlertDialog.Builder(requireContext())
             .setTitle("Borrar todas las rutas")
