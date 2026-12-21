@@ -10,23 +10,25 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.os.Build
-import android.os.Bundle
-import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class RouteTrackingService : Service() {
 
-    private lateinit var locationManager: LocationManager
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
     private lateinit var dbHelper: DBHelper
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -36,7 +38,7 @@ class RouteTrackingService : Service() {
     private var tiempoInicioMs = 0L
     private var ultimaVelocidadMs = 0f
 
-    private val tickHandler = Handler(Looper.getMainLooper())
+    private val tickHandler = android.os.Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
         override fun run() {
             enviarBroadcast()
@@ -52,41 +54,40 @@ class RouteTrackingService : Service() {
         var isRunning: Boolean = false
     }
 
-            private val locationListener = object : LocationListener {
-        override fun onLocationChanged(location: Location) {
-            // Ignoramos solo lecturas MUY malas (más de 80m de error), ya que en
-            // interiores el GPS puro de este dispositivo suele andar entre 20-50m.
-            if (location.accuracy > 80f) return
-
-            if (puntos.isNotEmpty()) {
-                val (latAnt, lonAnt, tsAnt) = puntos.last()
-                val anterior = Location("").apply { latitude = latAnt; longitude = lonAnt }
-                val distanciaDesdeUltimo = anterior.distanceTo(location)
-                val tiempoSeg = (System.currentTimeMillis() - tsAnt) / 1000.0
-
-                // Si el GPS implica una velocidad imposible caminando (más de 25 km/h ≈ 7 m/s),
-                // es un "salto" erróneo típico del GPS en interiores o con mala señal: lo descartamos.
-                val velocidadImplicadaMs = if (tiempoSeg > 0) distanciaDesdeUltimo / tiempoSeg else 0.0
-                if (velocidadImplicadaMs > 7.0 && distanciaDesdeUltimo > 15f) {
-                    return
-                }
-
-                distanciaTotalM += distanciaDesdeUltimo
-            }
-            puntos.add(Triple(location.latitude, location.longitude, System.currentTimeMillis()))
-            ultimaVelocidadMs = location.speed
+    private val locationCallback = object : LocationCallback() {
+        override fun onLocationResult(result: LocationResult) {
+            val location = result.lastLocation ?: return
+            procesarNuevaUbicacion(location)
         }
+    }
 
-        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-        override fun onProviderEnabled(provider: String) {}
-        override fun onProviderDisabled(provider: String) {}
+    private fun procesarNuevaUbicacion(location: Location) {
+        // Ignoramos solo lecturas MUY malas (más de 80m de error)
+        if (location.accuracy > 80f) return
+
+        if (puntos.isNotEmpty()) {
+            val (latAnt, lonAnt, tsAnt) = puntos.last()
+            val anterior = Location("").apply { latitude = latAnt; longitude = lonAnt }
+            val distanciaDesdeUltimo = anterior.distanceTo(location)
+            val tiempoSeg = (System.currentTimeMillis() - tsAnt) / 1000.0
+
+            // Descartamos "saltos" con velocidad imposible caminando (> 25 km/h ≈ 7 m/s)
+            val velocidadImplicadaMs = if (tiempoSeg > 0) distanciaDesdeUltimo / tiempoSeg else 0.0
+            if (velocidadImplicadaMs > 7.0 && distanciaDesdeUltimo > 15f) {
+                return
+            }
+
+            distanciaTotalM += distanciaDesdeUltimo
+        }
+        puntos.add(Triple(location.latitude, location.longitude, System.currentTimeMillis()))
+        ultimaVelocidadMs = location.speed
     }
 
     override fun onCreate() {
         super.onCreate()
         isRunning = true
         RouteTrackingServiceHolder.instance = this
-        locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
         dbHelper = DBHelper(this)
 
         puntos.clear()
@@ -104,16 +105,17 @@ class RouteTrackingService : Service() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             == PackageManager.PERMISSION_GRANTED
         ) {
+            val locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
+                .setMinUpdateDistanceMeters(3f)
+                .build()
             try {
-                locationManager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER, 2000L, 3f, locationListener
-                )
+                fusedLocationClient.requestLocationUpdates(locationRequest, locationCallback, Looper.getMainLooper())
             } catch (e: SecurityException) { }
         }
         return START_STICKY
     }
 
-        fun obtenerEstadoActual(): FloatArray {
+    fun obtenerEstadoActual(): FloatArray {
         val duracionSeg = (System.currentTimeMillis() - tiempoInicioMs) / 1000f
         return floatArrayOf((distanciaTotalM / 1000.0).toFloat(), duracionSeg, ultimaVelocidadMs * 3.6f)
     }
@@ -121,6 +123,7 @@ class RouteTrackingService : Service() {
     fun obtenerUltimoPunto(): Pair<Double, Double>? {
         return puntos.lastOrNull()?.let { it.first to it.second }
     }
+
     private fun enviarBroadcast() {
         val duracionSeg = (System.currentTimeMillis() - tiempoInicioMs) / 1000
         sendBroadcast(
@@ -193,7 +196,7 @@ class RouteTrackingService : Service() {
         isRunning = false
         RouteTrackingServiceHolder.instance = null
         tickHandler.removeCallbacks(tickRunnable)
-        locationManager.removeUpdates(locationListener)
+        fusedLocationClient.removeLocationUpdates(locationCallback)
         wakeLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }
