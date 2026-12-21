@@ -20,26 +20,44 @@
         android:layout_marginTop="4dp"
         android:layout_marginBottom="16dp" />
 
-    <com.tuapp.pasosapp.RouteDrawView
-        android:id="@+id/routeDraw"
+        <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#F0F0F0" />
+        android:layout_weight="1">
 
-        <Button
+        <WebView
+            android:id="@+id/webViewMapaDetalle"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <com.tuapp.pasosapp.RouteDrawView
+            android:id="@+id/routeDraw"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#F0F0F0"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tvAvisoSinInternet"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="📡 Sin internet: mostrando trazado simple (sin calles)"
+        android:textSize="12sp"
+        android:gravity="center"
+        android:layout_marginTop="4dp"
+        android:visibility="gone" />
+
+    <Button
         android:id="@+id/btnFavorita"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="☆ Marcar como favorita"
         android:layout_marginTop="16dp" />
 
-        <Button
-        android:id="@+id/btnVerMapa"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="🗺️ Ver mapa con calles (requiere wifi)"
-        android:layout_marginTop="8dp" />
+            <Button
+        android:id="@+id/btnCompartirRuta"
 
     <Button
         android:id="@+id/btnCompartirRuta"
