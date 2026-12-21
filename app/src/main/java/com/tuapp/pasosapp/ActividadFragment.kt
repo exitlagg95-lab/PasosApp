@@ -18,7 +18,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class ActividadFragment : Fragment() {
+class ActividadFragment : Fragment(), Refrescable {
 
     private lateinit var dbHelper: DBHelper
     private lateinit var tvEstado: TextView
@@ -64,6 +64,10 @@ class ActividadFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         requireContext().unregisterReceiver(receiver)
+    }
+    
+    override fun refrescar() {
+        cargarCaminatasDeHoy()
     }
 
     private fun actualizarEstado(estaCaminando: Boolean, duracionSeg: Long, velKmh: Double, ritmoMinKm: Double) {
