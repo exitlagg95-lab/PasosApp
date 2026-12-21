@@ -1,8 +1,13 @@
 package com.tuapp.pasosapp
 
+import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.webkit.WebView
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -16,6 +21,7 @@ class RutaDetalleActivity : AppCompatActivity() {
     private lateinit var dbHelper: DBHelper
     private var rutaId: Long = -1
 
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ruta_detalle)
@@ -28,13 +34,15 @@ class RutaDetalleActivity : AppCompatActivity() {
         cargarDatos()
 
         findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
-        findViewById<Button>(R.id.btnVerMapa).setOnClickListener {
-            val intent = Intent(this, MapaRutaActivity::class.java)
-            intent.putExtra("ruta_id", rutaId)
-            startActivity(intent)
-        }
         findViewById<Button>(R.id.btnCompartirRuta).setOnClickListener { compartirResumen() }
         findViewById<Button>(R.id.btnBorrarRuta).setOnClickListener { confirmarBorrar() }
+    }
+
+    private fun hayInternet(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val red = cm.activeNetwork ?: return false
+        val capacidades = cm.getNetworkCapabilities(red) ?: return false
+        return capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun cargarDatos() {
@@ -42,7 +50,8 @@ class RutaDetalleActivity : AppCompatActivity() {
         val puntos = dbHelper.obtenerPuntosRuta(rutaId)
 
         findViewById<TextView>(R.id.tvNombreRuta).text = ruta.nombre
-                val distanciaSuficiente = ruta.distanciaKm >= 0.05
+
+        val distanciaSuficiente = ruta.distanciaKm >= 0.05
         val textoRitmo = if (distanciaSuficiente) {
             " · ritmo %.1f min/km".format((ruta.duracionSeg / 60.0) / ruta.distanciaKm)
         } else ""
@@ -51,9 +60,75 @@ class RutaDetalleActivity : AppCompatActivity() {
             "${ruta.fecha} · ${ruta.horaInicio} a ${ruta.horaFin}\n" +
             "%.2f km · %d min".format(ruta.distanciaKm, ruta.duracionSeg / 60) + textoRitmo
 
-        findViewById<RouteDrawView>(R.id.routeDraw).setPuntos(puntos.map { it.first to it.second })
-
         actualizarBotonFavorita(ruta.favorita)
+        mostrarMapaOFallback(puntos)
+    }
+
+    private fun mostrarMapaOFallback(puntos: List<Pair<Double, Double>>) {
+        val webView = findViewById<WebView>(R.id.webViewMapaDetalle)
+        val drawView = findViewById<RouteDrawView>(R.id.routeDraw)
+        val aviso = findViewById<TextView>(R.id.tvAvisoSinInternet)
+
+        if (puntos.size < 2) {
+            webView.visibility = android.view.View.GONE
+            drawView.visibility = android.view.View.VISIBLE
+            drawView.setPuntos(puntos)
+            aviso.visibility = android.view.View.GONE
+            return
+        }
+
+        if (!hayInternet()) {
+            webView.visibility = android.view.View.GONE
+            drawView.visibility = android.view.View.VISIBLE
+            drawView.setPuntos(puntos)
+            aviso.visibility = android.view.View.VISIBLE
+            return
+        }
+
+        webView.visibility = android.view.View.VISIBLE
+        drawView.visibility = android.view.View.GONE
+        aviso.visibility = android.view.View.GONE
+
+        webView.settings.javaScriptEnabled = true
+        webView.settings.domStorageEnabled = true
+
+        val coordenadasJs = puntos.joinToString(",") { "[${it.first},${it.second}]" }
+        val inicio = puntos.first()
+        val fin = puntos.last()
+
+        val html = """
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+                <style>
+                    html, body, #map { height: 100%; margin: 0; padding: 0; }
+                </style>
+            </head>
+            <body>
+                <div id="map"></div>
+                <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                <script>
+                    var puntos = [$coordenadasJs];
+                    var map = L.map('map');
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors',
+                        maxZoom: 19
+                    }).addTo(map);
+
+                    var linea = L.polyline(puntos, { color: '#4CAF50', weight: 5 }).addTo(map);
+                    map.fitBounds(linea.getBounds(), { padding: [30, 30] });
+
+                    L.marker([${inicio.first}, ${inicio.second}]).addTo(map).bindPopup('Inicio');
+                    L.marker([${fin.first}, ${fin.second}]).addTo(map).bindPopup('Fin');
+                </script>
+            </body>
+            </html>
+        """.trimIndent()
+
+        webView.loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null)
     }
 
     private fun actualizarBotonFavorita(favorita: Boolean) {
@@ -71,18 +146,17 @@ class RutaDetalleActivity : AppCompatActivity() {
     private fun compartirResumen() {
         try {
             val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
-                        val distanciaSuficiente = ruta.distanciaKm >= 0.05
+            val distanciaSuficiente = ruta.distanciaKm >= 0.05
             val ritmo = if (distanciaSuficiente) (ruta.duracionSeg / 60.0) / ruta.distanciaKm else 0.0
-
             val lineaRitmo = if (distanciaSuficiente) "\n🏃 Ritmo promedio: %.1f min/km".format(ritmo) else ""
 
-            val texto = """
+            val texto = ("""
                 🗺️ Ruta: ${ruta.nombre}
                 📅 Fecha: ${ruta.fecha}
                 🕐 Horario: ${ruta.horaInicio} a ${ruta.horaFin}
                 📏 Distancia: %.2f km
                 ⏱️ Duración: %d min
-            """.trimIndent().format(ruta.distanciaKm, ruta.duracionSeg / 60) + lineaRitmo
+            """.trimIndent().format(ruta.distanciaKm, ruta.duracionSeg / 60)) + lineaRitmo
 
             val archivo = File(cacheDir, "resumen_ruta.txt")
             val writer = FileWriter(archivo)
