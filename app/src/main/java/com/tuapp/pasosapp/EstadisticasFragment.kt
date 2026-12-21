@@ -16,7 +16,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class EstadisticasFragment : Fragment() {
+class EstadisticasFragment : Fragment(), Refrescable {
 
     private lateinit var dbHelper: DBHelper
     private val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
@@ -32,6 +32,16 @@ class EstadisticasFragment : Fragment() {
             startActivity(Intent(requireContext(), CalendarioActivity::class.java))
         }
 
+                cargarTodo()
+
+        view.findViewById<Button>(R.id.btnBorrarEstadisticas).setOnClickListener {
+            confirmarBorrarEstadisticas()
+        }
+
+        return view
+    }
+
+    private fun cargarTodo() {
         try { cargarHorarioServicio() } catch (e: Exception) { }
         try { cargarGrafico7Dias() } catch (e: Exception) { }
         try { cargarGrafico30Dias() } catch (e: Exception) { }
@@ -39,12 +49,10 @@ class EstadisticasFragment : Fragment() {
         try { cargarComparacionSemanas() } catch (e: Exception) { }
         try { cargarComparacionMeses() } catch (e: Exception) { }
         try { cargarTotalesAcumulados() } catch (e: Exception) { }
+    }
 
-        view.findViewById<Button>(R.id.btnBorrarEstadisticas).setOnClickListener {
-            confirmarBorrarEstadisticas()
-        }
-
-        return view
+    override fun refrescar() {
+        cargarTodo()
     }
 
     private fun fechasUltimosNDias(n: Int): List<String> {
