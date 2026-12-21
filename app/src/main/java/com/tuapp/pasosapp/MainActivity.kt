@@ -43,6 +43,9 @@ class MainActivity : AppCompatActivity() {
                     else -> R.id.nav_perfil
                 }
                 bottomNav.menu.findItem(id).isChecked = true
+
+                val fragmento = supportFragmentManager.findFragmentByTag("f$position")
+                (fragmento as? Refrescable)?.refrescar()
             }
         })
 
