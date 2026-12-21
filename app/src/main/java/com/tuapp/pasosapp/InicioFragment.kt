@@ -22,7 +22,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class InicioFragment : Fragment() {
+class InicioFragment : Fragment(), Refrescable {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var dbHelper: DBHelper
@@ -82,6 +82,14 @@ class InicioFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         requireContext().unregisterReceiver(receiver)
+    }
+    
+    override fun refrescar() {
+        val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val diaGuardado = dbHelper.obtenerDia(hoy)
+        actualizarUI(prefs.getInt("pasos_$hoy", 0), diaGuardado?.distanciaKm ?: 0.0)
+        cargarResumenesGuardados()
+        actualizarBotonConteo()
     }
 
     private fun toggleServicio() {
