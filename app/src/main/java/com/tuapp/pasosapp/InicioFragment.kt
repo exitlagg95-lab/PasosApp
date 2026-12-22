@@ -14,7 +14,6 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -30,7 +29,7 @@ class InicioFragment : Fragment(), Refrescable {
     private lateinit var tvDistancia: TextView
     private lateinit var tvCalorias: TextView
     private lateinit var tvObjetivo: TextView
-    private lateinit var progressObjetivo: ProgressBar
+    private lateinit var gaugeView: CircularGaugeView
     private lateinit var contenedorResumenes: LinearLayout
     private lateinit var btnToggleConteo: Button
 
@@ -54,7 +53,7 @@ class InicioFragment : Fragment(), Refrescable {
         tvDistancia = view.findViewById(R.id.tvDistancia)
         tvCalorias = view.findViewById(R.id.tvCalorias)
         tvObjetivo = view.findViewById(R.id.tvObjetivo)
-        progressObjetivo = view.findViewById(R.id.progressObjetivo)
+        gaugeView = view.findViewById(R.id.gaugeView) ?: view.findViewWithTag("gauge")
         contenedorResumenes = view.findViewById(R.id.contenedorResumenes)
         btnToggleConteo = view.findViewById(R.id.btnToggleConteo)
 
@@ -83,7 +82,7 @@ class InicioFragment : Fragment(), Refrescable {
         super.onPause()
         requireContext().unregisterReceiver(receiver)
     }
-    
+
     override fun refrescar() {
         val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
         val diaGuardado = dbHelper.obtenerDia(hoy)
@@ -123,16 +122,17 @@ class InicioFragment : Fragment(), Refrescable {
         caloriasActuales = calorias
 
         tvPasosHoy.text = pasos.toString()
-        tvDistancia.text = if (usarMillas) "Distancia: %.2f mi".format(distanciaKm * 0.621371)
-            else "Distancia: %.2f km".format(distanciaKm)
-        tvCalorias.text = "Calorías: %.0f kcal".format(calorias)
+        tvDistancia.text = if (usarMillas) "%.2f mi".format(distanciaKm * 0.621371)
+            else "%.2f km".format(distanciaKm)
+        tvCalorias.text = "%.0f kcal".format(calorias)
 
         val objetivo = prefs.getInt("objetivo_diario", 7000)
-        val progreso = if (objetivo > 0) ((pasos.toFloat() / objetivo) * 100).toInt().coerceAtMost(100) else 0
-        progressObjetivo.max = 100
-        progressObjetivo.progress = progreso
-        tvObjetivo.text = if (pasos >= objetivo) "🎉 ¡Objetivo cumplido! ($pasos / $objetivo)"
-            else "Objetivo: $pasos / $objetivo pasos ($progreso%)"
+        val progreso = if (objetivo > 0) (pasos.toFloat() / objetivo).coerceAtMost(1f) else 0f
+        gaugeView.setProgreso(progreso)
+
+        val porcentaje = (progreso * 100).toInt()
+        tvObjetivo.text = if (pasos >= objetivo) "🎉 ¡Objetivo cumplido! ($pasos/$objetivo)"
+            else "Objetivo: $pasos / $objetivo ($porcentaje%)"
     }
 
     private fun guardarResumenActual() {
@@ -163,7 +163,8 @@ class InicioFragment : Fragment(), Refrescable {
         val titulo = TextView(requireContext())
         titulo.text = "Resúmenes guardados"
         titulo.textSize = 16f
-        titulo.setPadding(0, 32, 0, 8)
+        titulo.setTextColor(android.graphics.Color.parseColor("#7FD6F2"))
+        titulo.setPadding(0, 16, 0, 8)
         titulo.setTypeface(null, android.graphics.Typeface.BOLD)
         contenedorResumenes.addView(titulo)
 
