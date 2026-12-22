@@ -25,7 +25,8 @@
             android:layout_width="240dp"
             android:layout_height="240dp">
 
-            <com.tuapp.pasosapp.CircularGaugeView
+                        <com.tuapp.pasosapp.CircularGaugeView
+                android:id="@+id/gaugeView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
