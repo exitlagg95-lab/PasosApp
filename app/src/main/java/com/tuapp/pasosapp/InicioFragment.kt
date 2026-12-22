@@ -53,7 +53,7 @@ class InicioFragment : Fragment(), Refrescable {
         tvDistancia = view.findViewById(R.id.tvDistancia)
         tvCalorias = view.findViewById(R.id.tvCalorias)
         tvObjetivo = view.findViewById(R.id.tvObjetivo)
-        gaugeView = view.findViewById(R.id.gaugeView) ?: view.findViewWithTag("gauge")
+              gaugeView = view.findViewById(R.id.gaugeView)
         contenedorResumenes = view.findViewById(R.id.contenedorResumenes)
         btnToggleConteo = view.findViewById(R.id.btnToggleConteo)
 
