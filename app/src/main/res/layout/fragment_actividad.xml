@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_gradient_futurista">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,32 +12,48 @@
         android:padding="24dp">
 
         <TextView
-            android:id="@+id/tvEstadoCaminata"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="⏸ Detenido"
-            android:textSize="24sp"
+            android:text="🚶 Actividad"
+            android:textSize="22sp"
             android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
+            android:textColor="#2BD9FF"
+            android:layout_marginBottom="20dp" />
 
-        <TextView
-            android:id="@+id/tvCronometro"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="20sp" />
-
-        <TextView
-            android:id="@+id/tvVelocidadRitmo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:layout_marginBottom="24dp" />
-
-        <View
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#CCCCCC"
-            android:layout_marginBottom="16dp" />
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_neon"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="20dp"
+            android:layout_marginBottom="20dp">
+
+            <TextView
+                android:id="@+id/tvEstadoCaminata"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⏸ Detenido"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:layout_marginBottom="10dp" />
+
+            <TextView
+                android:id="@+id/tvCronometro"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="18sp"
+                android:textColor="#7FD6F2" />
+
+            <TextView
+                android:id="@+id/tvVelocidadRitmo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:textColor="#7FD6F2" />
+
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
@@ -44,6 +61,7 @@
             android:text="Caminatas de hoy"
             android:textSize="18sp"
             android:textStyle="bold"
+            android:textColor="#FFFFFF"
             android:layout_gravity="start"
             android:layout_marginBottom="4dp" />
 
@@ -53,9 +71,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="start"
             android:textSize="14sp"
+            android:textColor="#7FD6F2"
             android:layout_marginBottom="12dp" />
 
-                <LinearLayout
+        <LinearLayout
             android:id="@+id/contenedorCaminatas"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -67,7 +86,8 @@
             android:layout_height="wrap_content"
             android:text="🗑️ Borrar caminatas registradas"
             android:backgroundTint="#D32F2F"
-            android:layout_marginTop="16dp" />
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="80dp" />
 
     </LinearLayout>
 </ScrollView>
