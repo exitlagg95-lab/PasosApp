@@ -172,14 +172,14 @@
             android:orientation="vertical"
             android:layout_marginTop="16dp" />
 
-        <Button
+               <Button
             android:id="@+id/btnBorrarInicio"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="🗑️ Borrar datos de Inicio (resúmenes guardados)"
             android:backgroundTint="#D32F2F"
             android:layout_marginTop="16dp"
-            android:layout_marginBottom="24dp" />
+            android:layout_marginBottom="80dp" />
 
     </LinearLayout>
 </ScrollView>
