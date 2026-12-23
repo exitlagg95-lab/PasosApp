@@ -16,13 +16,13 @@ class BarChartView @JvmOverloads constructor(
     private var etiquetas: List<String> = emptyList()
 
     private val paintBarra = Paint().apply { color = Color.parseColor("#4CAF50") }
-    private val paintTexto = Paint().apply {
-        color = Color.parseColor("#555555")
+        private val paintTexto = Paint().apply {
+        color = Color.parseColor("#7FD6F2")
         textSize = 24f
         textAlign = Paint.Align.CENTER
     }
     private val paintValor = Paint().apply {
-        color = Color.parseColor("#222222")
+        color = Color.parseColor("#FFFFFF")
         textSize = 22f
         textAlign = Paint.Align.CENTER
     }
