@@ -67,18 +67,44 @@ class RutaDetalleActivity : AppCompatActivity() {
         mostrarMapaOFallback(puntos)
     }
 
-    private fun mostrarMapaOFallback(puntos: List<Pair<Double, Double>>) {
+        private fun suavizarPuntos(puntos: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
+        if (puntos.size < 3) return puntos
+        val resultado = mutableListOf(puntos.first())
+        for (i in 1 until puntos.size) {
+            val anterior = resultado.last()
+            val actual = puntos[i]
+            val distancia = android.location.Location("").apply {
+                latitude = anterior.first; longitude = anterior.second
+            }.distanceTo(android.location.Location("").apply {
+                latitude = actual.first; longitude = actual.second
+            })
+            // Si el punto está a menos de 8 metros del anterior, lo consideramos
+            // "ruido" de GPS (típico en interiores) y lo salteamos al dibujar.
+            if (distancia >= 8f) {
+                resultado.add(actual)
+            }
+        }
+        // Siempre nos aseguramos de terminar en el punto final real
+        if (resultado.last() != puntos.last()) {
+            resultado.add(puntos.last())
+        }
+        return resultado
+    }
+
+    private fun mostrarMapaOFallback(puntosOriginales: List<Pair<Double, Double>>) {
         val webView = findViewById<WebView>(R.id.webViewMapaDetalle)
         val drawView = findViewById<RouteDrawView>(R.id.routeDraw)
         val aviso = findViewById<TextView>(R.id.tvAvisoSinInternet)
 
-        if (puntos.size < 2) {
+        if (puntosOriginales.size < 2) {
             webView.visibility = android.view.View.GONE
             drawView.visibility = android.view.View.VISIBLE
-            drawView.setPuntos(puntos)
+            drawView.setPuntos(puntosOriginales)
             aviso.visibility = android.view.View.GONE
             return
         }
+
+        val puntos = suavizarPuntos(puntosOriginales)
 
         if (!hayInternet()) {
             webView.visibility = android.view.View.GONE
@@ -98,7 +124,6 @@ class RutaDetalleActivity : AppCompatActivity() {
         val coordenadasJs = puntos.joinToString(",") { "[${it.first},${it.second}]" }
         val inicio = puntos.first()
         val fin = puntos.last()
-
         val html = """
             <!DOCTYPE html>
             <html>
