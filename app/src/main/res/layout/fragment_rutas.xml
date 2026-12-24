@@ -35,7 +35,7 @@
             android:background="@drawable/bg_boton_neon"
             android:textColor="#FFFFFF"
             android:layout_marginTop="8dp" />
-        <TextView
+                <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Rutas guardadas"
@@ -44,7 +44,6 @@
             android:textColor="#FFFFFF"
             android:layout_marginTop="24dp"
             android:layout_marginBottom="8dp" />
-
         <LinearLayout
             android:id="@+id/contenedorRutas"
             android:layout_width="match_parent"
