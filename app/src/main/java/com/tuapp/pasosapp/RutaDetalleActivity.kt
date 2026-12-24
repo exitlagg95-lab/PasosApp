@@ -13,6 +13,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.FileWriter
 
@@ -34,9 +36,9 @@ class RutaDetalleActivity : AppCompatActivity() {
         cargarDatos()
 
         findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
-        findViewById<Button>(R.id.btnCompartirRuta).setOnClickListener { compartirResumen() }
+                findViewById<Button>(R.id.btnCompartirRuta).setOnClickListener { compartirResumen() }
+        findViewById<Button>(R.id.btnExportarArchivo).setOnClickListener { exportarRutaArchivo() }
         findViewById<Button>(R.id.btnBorrarRuta).setOnClickListener { confirmarBorrar() }
-    }
 
     private fun hayInternet(): Boolean {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -177,6 +179,46 @@ class RutaDetalleActivity : AppCompatActivity() {
         }
     }
 
+    private fun exportarRutaArchivo() {
+        try {
+            val ruta = dbHelper.obtenerRutaPorId(rutaId) ?: return
+            val puntos = dbHelper.obtenerPuntosRuta(rutaId)
+
+            val json = JSONObject().apply {
+                put("nombre", ruta.nombre)
+                put("fecha", ruta.fecha)
+                put("horaInicio", ruta.horaInicio)
+                put("horaFin", ruta.horaFin)
+                put("distanciaKm", ruta.distanciaKm)
+                put("duracionSeg", ruta.duracionSeg)
+                val arrayPuntos = JSONArray()
+                for ((lat, lon) in puntos) {
+                    val punto = JSONObject()
+                    punto.put("lat", lat)
+                    punto.put("lon", lon)
+                    arrayPuntos.put(punto)
+                }
+                put("puntos", arrayPuntos)
+            }
+
+            val nombreArchivo = "ruta_${ruta.nombre.replace(" ", "_")}_${ruta.fecha}.json"
+            val archivo = File(cacheDir, nombreArchivo)
+            val writer = FileWriter(archivo)
+            writer.write(json.toString())
+            writer.flush()
+            writer.close()
+
+            val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", archivo)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/json"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Exportar ruta"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "No se pudo exportar: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
     private fun confirmarBorrar() {
         AlertDialog.Builder(this)
             .setTitle("Borrar ruta")
