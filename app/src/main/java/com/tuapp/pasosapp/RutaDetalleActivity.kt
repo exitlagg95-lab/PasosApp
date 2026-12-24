@@ -36,9 +36,10 @@ class RutaDetalleActivity : AppCompatActivity() {
         cargarDatos()
 
         findViewById<Button>(R.id.btnFavorita).setOnClickListener { toggleFavorita() }
-                findViewById<Button>(R.id.btnCompartirRuta).setOnClickListener { compartirResumen() }
+        findViewById<Button>(R.id.btnCompartirRuta).setOnClickListener { compartirResumen() }
         findViewById<Button>(R.id.btnExportarArchivo).setOnClickListener { exportarRutaArchivo() }
         findViewById<Button>(R.id.btnBorrarRuta).setOnClickListener { confirmarBorrar() }
+    }
 
     private fun hayInternet(): Boolean {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -219,6 +220,7 @@ class RutaDetalleActivity : AppCompatActivity() {
             Toast.makeText(this, "No se pudo exportar: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
+
     private fun confirmarBorrar() {
         AlertDialog.Builder(this)
             .setTitle("Borrar ruta")
