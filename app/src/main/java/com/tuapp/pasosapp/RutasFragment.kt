@@ -111,10 +111,11 @@ class RutasFragment : Fragment(), Refrescable {
         contenedorLista.removeAllViews()
         val rutas = dbHelper.obtenerRutas()
 
-        if (rutas.isEmpty()) {
+                if (rutas.isEmpty()) {
             val tv = TextView(requireContext())
             tv.text = "Todavía no guardaste ninguna ruta."
             tv.textSize = 14f
+            tv.setTextColor(android.graphics.Color.parseColor("#7FD6F2"))
             tv.setPadding(0, 24, 0, 0)
             contenedorLista.addView(tv)
             return
