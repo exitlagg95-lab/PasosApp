@@ -101,11 +101,12 @@ class StepForegroundService : Service() {
         }
         lastStepTimestamp = ahora
 
-        pasosHoy++
+                pasosHoy++
         prefs.edit().putInt("pasos_$fechaActual", pasosHoy).apply()
         guardarEnDB()
         actualizarNotificacion()
         enviarBroadcast()
+        PasosWidgetProvider.actualizarTodos(applicationContext)
     }
 
     private fun verificarFinDeCaminata() {
