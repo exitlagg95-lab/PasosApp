@@ -201,9 +201,10 @@ class InicioFragment : Fragment(), Refrescable {
                     dbHelper.borrarResumenGuardado(r.id)
                 }
 
-                val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                               val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
                 prefs.edit().putInt("pasos_$hoy", 0).apply()
                 dbHelper.guardarOActualizarDia(hoy, 0, 0.0, 0.0, 0L)
+                PasosWidgetProvider.actualizarTodos(requireContext())
 
                 if (StepForegroundService.isRunning) {
                     requireContext().stopService(Intent(requireContext(), StepForegroundService::class.java))
