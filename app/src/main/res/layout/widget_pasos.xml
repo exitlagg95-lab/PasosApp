@@ -5,14 +5,14 @@
     android:orientation="vertical"
     android:gravity="center"
     android:background="@drawable/bg_gradient_futurista"
-    android:padding="12dp">
+    android:padding="6dp">
 
     <TextView
         android:id="@+id/widgetPasos"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="0"
-        android:textSize="32sp"
+        android:textSize="20sp"
         android:textStyle="bold"
         android:textColor="#FFFFFF" />
 
@@ -20,7 +20,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="pasos hoy"
-        android:textSize="12sp"
+        android:textSize="9sp"
         android:textColor="#7FD6F2" />
 
     <TextView
@@ -28,8 +28,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="0 / 7000"
-        android:textSize="11sp"
-        android:textColor="#39E27A"
-        android:layout_marginTop="4dp" />
+        android:textSize="8sp"
+        android:textColor="#39E27A" />
 
 </LinearLayout>
